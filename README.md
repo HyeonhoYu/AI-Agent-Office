@@ -9,6 +9,10 @@ A 3D virtual office where six AI executives work at their desks and walk to a ce
 - Walk mode with arrow keys or WASD (on-screen pad on phones)
 - Six executives: Ava (Chief of Staff), Leo (Strategy), Mia (Marketing), Kai (Engineering), Noah (Finance), Zoe (Design)
 - Live meeting minutes with copy and reset
+- After each meeting, decisions become tasks on a task board (To do, Doing, Done)
+- Start work: owners walk to their desks and produce real results (Gemini or Claude), shown with a badge above each desk
+- Review meeting: executives discuss the results, then the next round of tasks is created
+- Meeting history saved in the browser, with Word and PDF export
 - Languages: English (default), Korean, Spanish, Japanese, Chinese
 
 ## Meeting modes

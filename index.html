@@ -98,6 +98,11 @@ textarea{width:100%;min-height:64px;resize:vertical;background:rgba(0,0,0,.3);bo
     <button id="back" data-i="back">Return to desks</button>
     <p class="note" id="modeNote"></p>
   </div>
+  <div class="box" id="nextBox">
+    <h2 data-i="nextStep">Next step</h2>
+    <p class="note" id="nextMsg"></p>
+    <div class="btns" id="nextBtns"></div>
+  </div>
   <div class="box">
     <h2 data-i="roster">AI executive team</h2>
     <div id="roster"></div>
@@ -146,6 +151,8 @@ body.nopanel #left,body.nopanel #right{display:none!important}
   <span data-i="hint">Drag to look around · Arrow keys to move</span>
   <button class="small" id="conv2" data-i="conveneShort">Convene</button>
   <button class="small" id="minBtn" data-i="minutesShort">Minutes</button>
+  <button class="small" id="boardBtn" data-i="board">Board</button>
+  <button class="small" id="histBtn" data-i="history">History</button>
   <button class="small" id="camBtn" data-i="switchCam">Switch camera</button>
 </div>
 <div id="pad">
@@ -154,6 +161,31 @@ body.nopanel #left,body.nopanel #right{display:none!important}
 </div>
 <footer><span><span data-i="madeBy">made with</span> <b>AI Agent Office</b></span><span id="clock"></span></footer>
 
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;padding:16px;z-index:5}
+.sheet{width:min(1040px,100%);max-height:88vh;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.sheet h2{font-size:17px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.col{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:140px}
+.col h3{margin:0 0 2px;font:600 13px var(--f);color:var(--mut);display:flex;justify-content:space-between}
+.card{text-align:start;display:flex;flex-direction:column;gap:4px;border-left:4px solid;background:rgba(255,255,255,.06)}
+.card b{font-size:14px;font-weight:600}.card small,.hrow small{color:var(--mut);font-size:12.5px}
+.det h3{font:700 20px/1.3 "Sora",var(--f);margin:4px 0 0}.det h4,#hBody h4{margin:10px 0 4px;color:var(--sup);font-size:14px}
+.meta{color:var(--mut);margin:0;font-size:13.5px}
+.out{white-space:pre-wrap;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px;line-height:1.6;margin-bottom:6px}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btns .main,#nextBtns .main{background:var(--sup);color:#082b28;border:0;font-weight:700}
+.hrow{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:start;width:100%}
+.hrow span{display:flex;flex-direction:column}
+.hl{margin:4px 0;font-size:14.5px}
+.bdg{position:absolute;transform:translate(-50%,-100%);pointer-events:auto;padding:4px 11px;border-radius:20px;font:700 12px/1.4 var(--f);border:0;min-height:0;white-space:nowrap;background:#f2c14e;color:#1d1a10;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.bdg.dn{background:var(--sup);color:#082b28}
+.bdg:hover{background:#fff;color:#111}
+#modal{z-index:6}
+</style>
+<div id="boardOv" class="ov" role="dialog" aria-modal="true"><div class="pn sheet"><div class="row"><h2 id="bTitle">Task board</h2><button id="bClose" data-i="close">Close</button></div><div id="bBody"></div></div></div>
+<div id="histOv" class="ov" role="dialog" aria-modal="true"><div class="pn sheet"><div class="row"><h2 data-i="histTitle">Meeting history</h2><button id="hClose" data-i="close">Close</button></div><div id="hBody" style="display:flex;flex-direction:column;gap:6px"></div></div></div>
 <div id="modal" role="dialog" aria-modal="true">
   <div class="pn">
     <h3 data-i="mTitle">AI meeting mode</h3>
@@ -228,6 +260,29 @@ es:{gemini:"Gemini",liveMode:"Claude",keyLabel:"Clave de API de Gemini",modelLab
 ja:{gemini:"Gemini",liveMode:"Claude",keyLabel:"Gemini APIキー",modelLabel:"モデル",save:"保存",test:"キーをテスト",removeKey:"キーを削除",keyNote:"キーはこのブラウザにのみ保存され、GoogleのGemini APIにのみ送信されます。",gemOK:"接続しました。モデル一覧を読み込みました。",gemFail:"Geminiに接続できませんでした: ",gemNoKey:"先にGemini APIキーを入力してください（AIモードボタン）。",noteGem:"Geminiモード：役員ごとに別々にGeminiを呼び出し、それまでの議論を読んで発言します。",saved:"保存済み",getKey:"Google AI Studioで無料キーを取得",noteClaude:"Claudeモード：Claudeが会議内容を作成します。",mText:"デモモードは用意済みのサンプル発言を表示します。Geminiモードでは自分のAPIキーで6名の役員が実際に議論します。ClaudeモードはClaude内でのみ動作します。"},
 zh:{gemini:"Gemini",liveMode:"Claude",keyLabel:"Gemini API 密钥",modelLabel:"模型",save:"保存",test:"测试密钥",removeKey:"删除密钥",keyNote:"密钥只保存在此浏览器中，并且只发送到 Google 的 Gemini API。",gemOK:"已连接，模型列表已加载。",gemFail:"无法连接 Gemini：",gemNoKey:"请先输入 Gemini API 密钥（AI 模式按钮）。",noteGem:"Gemini 模式：每位高管单独调用一次 Gemini，并阅读之前的讨论后发言。",saved:"已保存",getKey:"在 Google AI Studio 免费获取密钥",noteClaude:"Claude 模式：由 Claude 撰写会议内容。",mText:"演示模式播放预先写好的示例发言。Gemini 模式使用你自己的 API 密钥，让六位高管真正讨论议题。Claude 模式只在 Claude 中可用。"}};
 for(const k in T2)Object.assign(T[k],T2[k]);
+const T3={
+en:{board:"Board",history:"History",tbTitle:"Task board",todo:"To do",doing:"Doing",done:"Done",round:"Round",nextStep:"Next step",startWork:"Start work",openBoard:"Open board",workingN:"Working on tasks",reviewBtn:"Hold review meeting",finish:"Finish and save",planning:"Ava is turning the decisions into tasks...",tasksReady:"Tasks are on the board. Start work when you are ready.",workedMsg:"All tasks are done. Review the results together.",finishedMsg:"Saved to history.",inMeeting:"Meeting in progress.",noSession:"Convene a meeting to start the workflow.",goBack:"Back",del:"Delete",exportWord:"Word",exportPdf:"PDF",histTitle:"Meeting history",histEmpty:"No saved meetings yet.",meetingK:"Meeting",reviewK:"Review",tasksK:"Tasks",result:"Result",noResult:"Not started yet.",viewDone:"Done · view",revise:"Revise",taskFail:"Could not make AI tasks, sample tasks used: ",outFail:"Could not write this result, a sample was used: ",work:"Working",exportNote:"Downloads work when the page is opened from GitHub Pages.",close:"Close",
+dtasks:["Set the 30-day goal and weekly metric for {t}","Write three short message angles for {t}","Outline the first one-page version of {t}","Draft a near-zero budget for {t}","Sketch the first screen of {t}"],
+douts:["Goal for the next 30 days: get {t} in front of 50 real users.\n- Weekly metric: people who finish the main action\n- Check-in: every Monday, 10 minutes\n- Change rule: if the number is flat for two weeks, change the plan","- Angle 1: Save time. Show the one task {t} makes faster.\n- Angle 2: A real story. One user, one problem, one result.\n- Angle 3: Try it in a minute. A short clip of the first use.\nTest each angle with a small group and keep the one with the most replies.","Version 1 of {t} is one web page:\n- Top: one sentence on what it does\n- Middle: the main action with one button\n- Bottom: a short feedback form\nHosting: GitHub Pages. Build time: about two days.","Budget for {t}, first month:\n- Hosting: $0 (GitHub Pages)\n- Tools: $0 (free tiers)\n- Ads: $0, sharing only\nTotal: $0. We spend only after the weekly metric grows two weeks in a row.","First screen of {t}:\n- One large picture that shows the result\n- One headline under 8 words\n- One bright button for the main action\n- Everything else moves further down"],
+rlines:["Welcome back. We're reviewing the work on {t}. Each owner, please share what you made and what you'd change.","The 30-day goal is set. I'd tighten the weekly metric so it counts finished actions only.","I have three message angles ready. I'd test the time-saving one first.","The one-page outline is done. We can build it in two days with what we have.","The budget stays at zero for the first month, so the risk is low.","The first screen is sketched. I'll match the colors to the message Mia picks.","Decision: build the page, test Mia's first angle, and track Leo's metric. The next round of tasks goes on the board."]},
+ko:{board:"보드",history:"기록",tbTitle:"할 일 보드",todo:"할 일",doing:"진행 중",done:"완료",round:"라운드",nextStep:"다음 단계",startWork:"작업 시작",openBoard:"보드 열기",workingN:"작업 진행 중",reviewBtn:"검토 회의 열기",finish:"마치고 저장",planning:"Ava가 결정 사항으로 할 일을 정리하는 중...",tasksReady:"할 일이 보드에 올라갔습니다. 준비되면 작업을 시작하세요.",workedMsg:"모든 작업이 끝났습니다. 함께 결과를 검토하세요.",finishedMsg:"기록에 저장했습니다.",inMeeting:"회의 진행 중입니다.",noSession:"회의를 소집하면 업무 흐름이 시작됩니다.",goBack:"뒤로",del:"삭제",exportWord:"Word",exportPdf:"PDF",histTitle:"회의 기록",histEmpty:"저장된 회의가 아직 없습니다.",meetingK:"회의",reviewK:"검토",tasksK:"할 일",result:"결과물",noResult:"아직 시작하지 않았습니다.",viewDone:"완료 · 보기",revise:"수정",taskFail:"AI 할 일을 만들지 못해 예시 할 일을 썼습니다: ",outFail:"결과물을 쓰지 못해 예시를 썼습니다: ",work:"작업 중",exportNote:"내려받기는 GitHub Pages에서 열었을 때 작동합니다.",close:"닫기",
+dtasks:["'{t}'의 30일 목표와 주간 지표 정하기","'{t}' 홍보 메시지 3가지 쓰기","'{t}' 첫 버전 한 페이지 구성 짜기","'{t}' 0원에 가까운 예산안 만들기","'{t}' 첫 화면 스케치하기"],
+douts:["앞으로 30일 목표: 실제 사용자 50명이 '{t}'를 써 보게 하기.\n- 주간 지표: 핵심 행동을 끝까지 마친 사람 수\n- 점검: 매주 월요일 10분\n- 변경 기준: 2주 동안 숫자가 그대로면 계획 변경","- 메시지 1: 시간 절약. '{t}'로 빨라지는 일 하나를 보여 주기\n- 메시지 2: 실제 이야기. 사용자 한 명, 문제 하나, 결과 하나\n- 메시지 3: 1분 체험. 처음 쓰는 장면을 짧은 영상으로\n작은 그룹에 각각 테스트하고 반응이 가장 큰 것을 남깁니다.","'{t}' 1차 버전은 웹페이지 한 장입니다.\n- 위: 무엇을 하는지 한 문장\n- 가운데: 버튼 하나로 하는 핵심 행동\n- 아래: 짧은 피드백 양식\n호스팅: GitHub Pages. 제작 기간: 약 2일.","'{t}' 첫 달 예산:\n- 호스팅: 0달러 (GitHub Pages)\n- 도구: 0달러 (무료 요금제)\n- 광고: 0달러, 공유로만 홍보\n합계: 0달러. 주간 지표가 2주 연속 오르면 그때 지출합니다.","'{t}' 첫 화면:\n- 결과를 보여 주는 큰 그림 하나\n- 짧은 제목 하나\n- 핵심 행동을 위한 눈에 띄는 버튼 하나\n- 나머지는 모두 스크롤 아래로"],
+rlines:["다시 모였습니다. '{t}' 작업 결과를 검토하겠습니다. 담당자마다 만든 것과 고칠 점을 말해 주세요.","30일 목표를 정했습니다. 주간 지표는 끝까지 마친 행동만 세도록 좁히면 좋겠습니다.","홍보 메시지 3가지가 준비됐습니다. 시간 절약 메시지부터 테스트하겠습니다.","한 페이지 구성안이 끝났습니다. 지금 있는 것으로 이틀이면 만들 수 있습니다.","첫 달 예산은 0원이라 위험이 낮습니다.","첫 화면 스케치를 마쳤습니다. 색은 Mia가 고른 메시지에 맞추겠습니다.","결정: 페이지를 만들고, Mia의 첫 메시지를 테스트하고, Leo의 지표를 추적합니다. 다음 라운드 할 일을 보드에 올리겠습니다."]},
+es:{board:"Tablero",history:"Historial",tbTitle:"Tablero de tareas",todo:"Por hacer",doing:"En curso",done:"Hecho",round:"Ronda",nextStep:"Siguiente paso",startWork:"Empezar a trabajar",openBoard:"Abrir tablero",workingN:"Trabajando en las tareas",reviewBtn:"Hacer reunión de revisión",finish:"Terminar y guardar",planning:"Ava está convirtiendo las decisiones en tareas...",tasksReady:"Las tareas están en el tablero. Empieza cuando quieras.",workedMsg:"Todas las tareas están hechas. Revisen los resultados juntos.",finishedMsg:"Guardado en el historial.",inMeeting:"Reunión en curso.",noSession:"Convoca una reunión para empezar el flujo de trabajo.",goBack:"Volver",del:"Borrar",exportWord:"Word",exportPdf:"PDF",histTitle:"Historial de reuniones",histEmpty:"Aún no hay reuniones guardadas.",meetingK:"Reunión",reviewK:"Revisión",tasksK:"Tareas",result:"Resultado",noResult:"Aún no empieza.",viewDone:"Hecho · ver",revise:"Revisar",taskFail:"No se pudieron crear tareas con IA; se usaron tareas de ejemplo: ",outFail:"No se pudo escribir el resultado; se usó un ejemplo: ",work:"Trabajando",exportNote:"Las descargas funcionan cuando la página se abre desde GitHub Pages.",close:"Cerrar",
+dtasks:["Definir la meta de 30 días y la métrica semanal de {t}","Escribir tres mensajes cortos para {t}","Planear la primera versión de una página de {t}","Preparar un presupuesto casi en cero para {t}","Bocetar la primera pantalla de {t}"],
+douts:["Meta para los próximos 30 días: que 50 usuarios reales prueben {t}.\n- Métrica semanal: personas que terminan la acción principal\n- Revisión: cada lunes, 10 minutos\n- Regla de cambio: si el número no sube en dos semanas, cambiamos el plan","- Mensaje 1: Ahorra tiempo. Mostrar la tarea que {t} hace más rápida.\n- Mensaje 2: Una historia real. Un usuario, un problema, un resultado.\n- Mensaje 3: Pruébalo en un minuto. Un video corto del primer uso.\nProbar cada mensaje con un grupo pequeño y quedarnos con el que reciba más respuestas.","La versión 1 de {t} es una sola página web:\n- Arriba: una frase sobre lo que hace\n- Centro: la acción principal con un botón\n- Abajo: un formulario corto de opinión\nAlojamiento: GitHub Pages. Tiempo: unos dos días.","Presupuesto de {t}, primer mes:\n- Alojamiento: 0 dólares (GitHub Pages)\n- Herramientas: 0 dólares (planes gratuitos)\n- Anuncios: 0 dólares, solo compartir\nTotal: 0 dólares. Gastamos solo si la métrica semanal sube dos semanas seguidas.","Primera pantalla de {t}:\n- Una imagen grande que muestre el resultado\n- Un título corto\n- Un botón llamativo para la acción principal\n- Todo lo demás, más abajo"],
+rlines:["Bienvenidos de nuevo. Revisamos el trabajo sobre {t}. Cada responsable, cuente qué hizo y qué cambiaría.","La meta de 30 días está definida. Ajustaría la métrica semanal para contar solo acciones terminadas.","Tengo tres mensajes listos. Probaría primero el de ahorro de tiempo.","El plan de una página está listo. Podemos construirlo en dos días con lo que tenemos.","El presupuesto sigue en cero el primer mes, así que el riesgo es bajo.","La primera pantalla está bocetada. Ajustaré los colores al mensaje que elija Mia.","Decisión: construir la página, probar el primer mensaje de Mia y seguir la métrica de Leo. La siguiente ronda de tareas va al tablero."]},
+ja:{board:"ボード",history:"履歴",tbTitle:"タスクボード",todo:"未着手",doing:"進行中",done:"完了",round:"ラウンド",nextStep:"次のステップ",startWork:"作業開始",openBoard:"ボードを開く",workingN:"タスクを作業中",reviewBtn:"レビュー会議を開く",finish:"終了して保存",planning:"Avaが決定事項からタスクを作成中...",tasksReady:"タスクをボードに載せました。準備ができたら作業を始めてください。",workedMsg:"すべてのタスクが完了しました。一緒に結果をレビューしましょう。",finishedMsg:"履歴に保存しました。",inMeeting:"会議中です。",noSession:"会議を招集すると業務の流れが始まります。",goBack:"戻る",del:"削除",exportWord:"Word",exportPdf:"PDF",histTitle:"会議履歴",histEmpty:"保存された会議はまだありません。",meetingK:"会議",reviewK:"レビュー",tasksK:"タスク",result:"成果物",noResult:"まだ始まっていません。",viewDone:"完了・表示",revise:"修正",taskFail:"AIでタスクを作れなかったため、サンプルを使いました: ",outFail:"成果物を作れなかったため、サンプルを使いました: ",work:"作業中",exportNote:"ダウンロードはGitHub Pagesで開いたときに動作します。",close:"閉じる",
+dtasks:["「{t}」の30日目標と週次指標を決める","「{t}」の短いメッセージを3つ書く","「{t}」の最初の1ページ版を構成する","「{t}」のほぼゼロ予算案を作る","「{t}」の最初の画面をスケッチする"],
+douts:["今後30日の目標：実際のユーザー50人に「{t}」を試してもらう。\n- 週次指標：主要な操作を最後まで終えた人数\n- 確認：毎週月曜に10分\n- 見直し基準：2週間数字が動かなければ計画を変更","- メッセージ1：時間の節約。「{t}」で速くなる作業を一つ見せる\n- メッセージ2：実際の話。ユーザー一人、課題一つ、結果一つ\n- メッセージ3：1分で体験。初めて使う場面の短い動画\n小さなグループで試し、反応が一番多いものを残します。","「{t}」の第1版は1枚のウェブページです。\n- 上：何ができるかを一文で\n- 中央：ボタン一つで主要な操作\n- 下：短いフィードバック欄\nホスティング：GitHub Pages。制作期間：約2日。","「{t}」最初の1か月の予算：\n- ホスティング：0ドル（GitHub Pages）\n- ツール：0ドル（無料プラン）\n- 広告：0ドル、共有のみ\n合計：0ドル。週次指標が2週連続で伸びたら支出します。","「{t}」の最初の画面：\n- 結果が分かる大きな画像を一つ\n- 短い見出しを一つ\n- 主要な操作のための目立つボタンを一つ\n- それ以外はすべてスクロールの下へ"],
+rlines:["お帰りなさい。「{t}」の作業結果をレビューします。担当者ごとに、作ったものと直したい点を話してください。","30日目標は決まりました。週次指標は最後まで終えた操作だけを数えるように絞りたいです。","メッセージを3つ用意しました。まず時間節約のメッセージから試します。","1ページの構成案ができました。今あるもので2日あれば作れます。","最初の1か月の予算はゼロなので、リスクは低いです。","最初の画面をスケッチしました。色はMiaが選ぶメッセージに合わせます。","決定事項：ページを作り、Miaの最初のメッセージを試し、Leoの指標を追跡します。次のラウンドのタスクをボードに載せます。"]},
+zh:{board:"看板",history:"记录",tbTitle:"任务看板",todo:"待办",doing:"进行中",done:"已完成",round:"轮次",nextStep:"下一步",startWork:"开始工作",openBoard:"打开看板",workingN:"正在完成任务",reviewBtn:"召开评审会议",finish:"结束并保存",planning:"Ava 正在把决定整理成任务...",tasksReady:"任务已放到看板上。准备好就开始工作。",workedMsg:"所有任务都已完成。一起评审结果吧。",finishedMsg:"已保存到记录。",inMeeting:"会议进行中。",noSession:"召集会议即可开始工作流程。",goBack:"返回",del:"删除",exportWord:"Word",exportPdf:"PDF",histTitle:"会议记录",histEmpty:"还没有保存的会议。",meetingK:"会议",reviewK:"评审",tasksK:"任务",result:"成果",noResult:"尚未开始。",viewDone:"已完成 · 查看",revise:"修改",taskFail:"无法用 AI 生成任务，已使用示例任务：",outFail:"无法生成成果，已使用示例：",work:"工作中",exportNote:"在 GitHub Pages 打开页面时可以下载。",close:"关闭",
+dtasks:["确定“{t}”的30天目标和每周指标","为“{t}”写三条简短宣传信息","规划“{t}”第一版单页结构","制定“{t}”接近零的预算","画出“{t}”的首屏草图"],
+douts:["未来30天目标：让50位真实用户试用“{t}”。\n- 每周指标：完成核心操作的人数\n- 检查：每周一10分钟\n- 调整规则：如果两周数字不变，就修改计划","- 信息1：节省时间。展示“{t}”让哪件事更快\n- 信息2：真实故事。一位用户、一个问题、一个结果\n- 信息3：一分钟体验。首次使用的短视频\n分别在小范围测试，保留反响最好的一条。","“{t}”第一版是一个网页：\n- 顶部：一句话说明它做什么\n- 中间：一个按钮完成核心操作\n- 底部：简短的反馈表\n托管：GitHub Pages。制作时间：约两天。","“{t}”第一个月预算：\n- 托管：0美元（GitHub Pages）\n- 工具：0美元（免费方案）\n- 广告：0美元，只靠分享\n合计：0美元。每周指标连续两周上升后再投入。","“{t}”首屏：\n- 一张展示结果的大图\n- 一个简短标题\n- 一个醒目的核心操作按钮\n- 其他内容都放到下方"],
+rlines:["欢迎回来。我们来评审“{t}”的工作成果。请各位负责人说明做了什么、想改什么。","30天目标已经确定。我建议每周指标只统计完成的操作。","三条宣传信息已经准备好。我会先测试节省时间那一条。","单页结构已经完成。用现有资源两天就能做出来。","第一个月预算保持为零，所以风险很低。","首屏草图已完成。颜色会配合 Mia 选定的信息。","决定：制作页面，测试 Mia 的第一条信息，并跟踪 Leo 的指标。下一轮任务会放到看板上。"]}};
+for(const k in T3)Object.assign(T[k],T3[k]);
+
 const ls={get:k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
 const GK="aio-gemini-key",GM="aio-gemini-model",GL="aio-gemini-models",GURL="https://generativelanguage.googleapis.com/v1beta/";
 const DEFM=["gemini-3.7-flash","gemini-3.5-flash","gemini-2.5-flash"];
@@ -239,23 +294,35 @@ async function gemModels(key){
  if(!r.ok)throw new Error(j.error?.message||("HTTP "+r.status));
  return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/gemini/i.test(m.name)&&!/embed|tts|image|live|audio/i.test(m.name)).map(m=>m.name.replace("models/",""));
 }
-async function gemSay(a,n,last,topic,hist){
- const key=ls.get(GK),model=ls.get(GM)||DEFM[0],role=T.en.roles[a.i];
- const task=n===0?"Open the meeting: frame the agenda and say what decision is needed today.":
-  n===last?"Close the meeting: state the decision, who owns what, and the next step, drawing on what everyone said.":
-  `Give one concrete idea from the ${role} point of view. When useful, react to an earlier speaker by name, agreeing or pushing back.`;
+const parseJ=s=>{if(s&&typeof s==="object")return s;try{return JSON.parse(s)}catch(e){const m=String(s).match(/\{[\s\S]*\}/);try{return m?JSON.parse(m[0]):null}catch(e2){return null}}};
+const clean=s=>String(s||"").replace(/\s*[—–]\s*/g,", ").replace(/\*\*|__|^#+\s*/gm,"").trim();
+async function llm(sys,user,json){
+ const m=eff();
+ if(m==="gemini"){
+  const key=ls.get(GK),model=ls.get(GM)||DEFM[0];
+  const gc={temperature:.9,maxOutputTokens:4096};if(json)gc.responseMimeType="application/json";if(ver(model)>=3)gc.thinkingConfig={thinkingLevel:"low"};
+  const call=g=>fetch(GURL+"models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+   body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts:[{text:user}]}],generationConfig:g})});
+  let r=await call(gc);
+  if(r.status===400&&gc.thinkingConfig){delete gc.thinkingConfig;r=await call(gc)}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error?.message||("HTTP "+r.status));
+  const s=(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("").trim();
+  if(!s)throw new Error(j.promptFeedback?.blockReason||"empty answer");
+  return json?parseJ(s):s;
+ }
+ if(m==="claude"){const p=sys+"\n\n"+user;return json?await sample.json(p,{modelTier:"quick"}):(await sample(p,{modelTier:"quick"})).text}
+ throw new Error("demo");
+}
+async function gemSay(a,n,last,topic,hist,kind,ctx){
+ const role=T.en.roles[a.i],rv=kind==="review";
+ const task=n===0?(rv?"Open the review meeting: remind everyone of the agenda and ask each owner to report on their result.":"Open the meeting: frame the agenda and say what decision is needed today."):
+  n===last?(rv?"Close the review: say what is approved, what must change, and what the next round of work is.":"Close the meeting: state the decision, who owns what, and the next step, drawing on what everyone said."):
+  (rv?`Report on your own result from the work list if you have one (one strength, one thing to improve), or comment on another owner's result by name.`:`Give one concrete idea from the ${role} point of view. When useful, react to an earlier speaker by name, agreeing or pushing back.`);
  const sys=`You are ${a.name}, the ${role} executive at a small company, speaking in a live executive meeting with five other AI executives. Always reply in ${LANGN[lang]}. ${task} Reply with 1 or 2 spoken sentences, under 45 words. No lists, no name prefix, no em dashes, no emoji.`;
  const tr=hist.length?hist.map(h=>`${h.name} (${h.role}): ${h.text}`).join("\n"):"(nobody has spoken yet)";
- const gc={temperature:.9,maxOutputTokens:4096};if(ver(model)>=3)gc.thinkingConfig={thinkingLevel:"low"};
- const call=g=>fetch(GURL+"models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
-  body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts:[{text:`Agenda: ${topic}\n\nMeeting so far:\n${tr}\n\nYour turn, ${a.name}.`}]}],generationConfig:g})});
- let r=await call(gc);
- if(r.status===400&&gc.thinkingConfig){delete gc.thinkingConfig;r=await call(gc)}
- const j=await r.json().catch(()=>({}));
- if(!r.ok)throw new Error(j.error?.message||("HTTP "+r.status));
- let s=(j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("").trim();
- if(!s)throw new Error(j.promptFeedback?.blockReason||"empty answer");
- return s.replace(new RegExp("^\\**"+a.name+"\\**\\s*[:：]\\s*"),"").replace(/\s*[—–]\s*/g,", ");
+ const s=await llm(sys,`Agenda: ${topic}\n${ctx?"\nWork results to review:\n"+ctx+"\n":""}\nMeeting so far:\n${tr}\n\nYour turn, ${a.name}.`);
+ return clean(String(s).replace(new RegExp("^\\**"+a.name+"\\**\\s*[:：]\\s*"),""));
 }
 const LANGN={en:"English",ko:"Korean",es:"Spanish",ja:"Japanese",zh:"Simplified Chinese"};
 
@@ -406,7 +473,7 @@ const route=(a,dest,toMeeting)=>{
 
 // ---------- camera ----------
 const VIEWS={overview:{t:[0,0,0],r:36,ph:.88,th:.55},meeting:{t:[0,0,0],r:13,ph:.82,th:.35},
- workzone:{t:[0,0,-11],r:12,ph:1,th:0},lobby:{t:[0,0,11],r:14,ph:1.05,th:.4}};
+ workzone:{t:[0,0,-11],r:18,ph:.78,th:0},lobby:{t:[0,0,11],r:14,ph:1.05,th:.4}};
 const camS={t:new THREE.Vector3(),r:36,ph:.88,th:.55},goal={t:new THREE.Vector3(),r:36,ph:.88,th:.55};
 let view="overview";
 function setView(v){view=v;
@@ -465,18 +532,19 @@ function tick(){
    else{p.addScaledVector(d,st/L);a.g.rotation.y=Math.atan2(d.x,d.z)}
    a.sit=0;a.legs.forEach((l,j)=>l.rotation.x=Math.sin(T0*10+j*Math.PI)*.55);
   }else{a.sit=Math.min(1,(a.sit||0)+dt*3);const tk=a.state==="talk"?Math.sin(T0*6)*.25:0;
-   a.legs[0].rotation.x=a.legs[1].rotation.x=-1.45*a.sit;a.legs[2].rotation.x=-.55*a.sit-tk;a.legs[3].rotation.x=-.55*a.sit+tk*.5}
+   a.legs[0].rotation.x=a.legs[1].rotation.x=-1.45*a.sit;a.legs[2].rotation.x=-.55*a.sit-tk;a.legs[3].rotation.x=-.55*a.sit+tk*.5;
+   if(a.state==="work"){a.legs[2].rotation.x=-1*a.sit+Math.sin(T0*22)*.12;a.legs[3].rotation.x=-1*a.sit+Math.sin(T0*22+1.7)*.12}}
   p.y=-.22*(a.sit||0);
   a.halo.visible=a.state==="talk";if(a.halo.visible){a.halo.rotation.z=T0*2;a.head.position.y=1.9+Math.sin(T0*8)*.03}
   tmp.set(p.x,2.55,p.z).project(cam);
   const on=tmp.z<1&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1;a.lab.style.display=on?"block":"none";
   if(on){a.lab.style.left=(tmp.x+1)/2*innerWidth+"px";a.lab.style.top=(1-tmp.y)/2*innerHeight+"px"}
  }
- R.render(scene,cam);requestAnimationFrame(tick);
+ updBadges();R.render(scene,cam);requestAnimationFrame(tick);
 }
 
 // ---------- UI ----------
-const stLabel=a=>({idle:t("idle"),walk:t("walking"),seated:t("seated"),talk:t("talking")})[a.state];
+const stLabel=a=>({idle:t("idle"),walk:t("walking"),seated:t("seated"),talk:t("talking"),work:t("work")})[a.state];
 function uiRoster(){
  $("roster").innerHTML=AG.map(a=>`<button class="ag" data-id="${a.id}"><span class="dot" style="background:${a.c}">${a.name[0]}</span><span><b>${a.name}</b><small>${t("roles")[a.i]}</small></span><em class="${a.state==="talk"?"talk":""}">${stLabel(a)}</em></button>`).join("");
  AG.forEach(a=>{a.lab.textContent=a.name+" · "+t("roles")[a.i]+(a.state==="talk"?" ·  "+t("talking"):"")});
@@ -502,7 +570,7 @@ function applyLang(){
  $("hideBtn").textContent=t(document.body.classList.contains("nopanel")?"show":"hide");
  $("bottom").querySelector("span").textContent=t(view==="walk"?"hintWalk":"hint");
  $("chips").innerHTML=t("chips").map((c,i)=>`<button data-c="${i}">${c}</button>`).join("");
- uiMode();uiRoster();renderMins();
+ uiMode();uiRoster();renderMins();renderNext();renderBoard();if($("histOv").style.display==="grid")renderHist();
 }
 function eff(){return S.mode==="gemini"&&ls.get(GK)?"gemini":S.mode==="claude"&&sample?"claude":"demo"}
 function fillModels(list,sel){const ms=list&&list.length?list:DEFM;const cur=sel||ls.get(GM)||DEFM[0];
@@ -546,40 +614,54 @@ function toSeats(){AG.forEach((a,i)=>{a.dest="seated";const s=seats[i];a.face=Ma
 function toDesks(){run++;AG.forEach((a,i)=>{a.dest="idle";a.face=Math.PI;route(a,desks[i],false)});$("convene").disabled=$("conv2").disabled=false;uiRoster()}
 $("back").onclick=toDesks;
 
-async function getLive(topic){
- const prompt=`You are scripting a short meeting of six AI executives at a small company. Agenda: "${topic}".
+// ---------- workflow: meeting, tasks, desk work, review, history ----------
+const OWN=["leo","mia","kai","noah","zoe"];
+const ag=id=>AG.find(a=>a.id===id);
+const nm=id=>{const a=ag(id);return a?a.name+" ("+t("roles")[a.i]+")":String(id||"")};
+const curTasks=()=>(S.tasks||[]).filter(x=>x.round===S.round);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+function lastDecision(){const l=(S.log||[]).slice(-1)[0];const m=l&&l.minutes.slice(-1)[0];return m?m.text:""}
+async function getLive(topic,kind,ctx){
+ const rv=kind==="review";
+ const prompt=`You are scripting a short ${rv?"review meeting":"meeting"} of six AI executives at a small company. Agenda: "${topic}".
 Executives: ava = Chief of Staff, leo = Strategy, mia = Marketing, kai = Engineering, noah = Finance, zoe = Design.
-Write every line in ${LANGN[lang]}. Return only JSON: {"turns":[{"id":"ava","text":"..."}]} with exactly 7 turns in this order: ava (opens and frames the agenda), leo, mia, kai, noah, zoe (each gives one concrete idea from their area, reacting to earlier speakers when useful), then ava (closes with a decision, owners and the next step).
+${rv?"Work results to review:\n"+ctx+"\n":""}Write every line in ${LANGN[lang]}. Return only JSON: {"turns":[{"id":"ava","text":"..."}]} with exactly 7 turns in this order: ava (opens${rv?" the review":" and frames the agenda"}), leo, mia, kai, noah, zoe (${rv?"each reports on their own result or comments on another owner's result by name":"each gives one concrete idea from their area, reacting to earlier speakers when useful"}), then ava (closes with ${rv?"what is approved, what changes, and the next round of work":"a decision, owners and the next step"}).
 Each text is 1 or 2 sentences, under 45 words, specific to the agenda. Do not use em dashes or emoji.`;
  const r=await sample.json(prompt,{modelTier:"quick"});
  const turns=(r&&r.turns||[]).filter(x=>x&&AG.some(a=>a.id===x.id)&&typeof x.text==="string");
  if(turns.length<5)throw new Error("bad");return turns;
 }
-async function convene(){
- const topic=$("topic").value.trim();
+const busy=b=>{$("convene").disabled=$("conv2").disabled=b};
+async function convene(kind){
+ const rv=kind==="review";
+ const topic=rv?S.topic:$("topic").value.trim();
  if(!topic){$("topic").focus();note(t("needTopic"));return}
- const my=++run;S.topic=topic;setScreen(topic);$("convene").disabled=$("conv2").disabled=true;
+ const my=++run;
+ if(!rv){S.topic=topic;S.sid=Date.now();S.round=1;S.tasks=[];S.log=[]}
+ S.phase=rv?"review":"meeting";renderNext();renderBoard();
+ setScreen((rv?t("reviewK")+": ":"")+topic);busy(true);
  if(view!=="walk")setView("meeting");
  S.minutes=[];renderMins();setProg(0);toSeats();
  let mode=eff();
  if(S.mode==="gemini"&&mode!=="gemini")note(t("gemNoKey"));
+ const ctx=rv?curTasks().map(x=>`${nm(x.owner)} - ${x.title}: ${String(x.out||"").slice(0,500)}`).join("\n"):"";
  let turnsP=null;
- if(mode==="claude"){const [d]=mEl({id:"ava",text:t("preparing"),time:hhmm()});$("mins").append(d);turnsP=getLive(topic).catch(()=>null)}
+ if(mode==="claude"){const [d]=mEl({id:"ava",text:t("preparing"),time:hhmm()});$("mins").append(d);turnsP=getLive(topic,rv?"review":"meeting",ctx).catch(()=>null)}
  const t0=Date.now();while(AG.some(a=>a.path.length)&&Date.now()-t0<12000){await wait(150);if(my!==run)return}
  let turns=turnsP?await turnsP:null;if(my!==run)return;
  S.minutes=S.minutes.filter(m=>!m.id);renderMins();if(!S.minutes.length)$("mins").innerHTML="";
  if(mode==="claude"&&!turns){note(t("liveFail"));mode="demo"}
  const total=turns?turns.length:ORDER.length,hist=[];
- const demo=n=>t("lines")[n].replace(/\{t\}/g,topic);
+ const demo=n=>t(rv?"rlines":"lines")[n].replace(/\{t\}/g,topic);
  for(let n=0;n<total;n++){
-  const a=turns?AG.find(x=>x.id===turns[n].id):AG[ORDER[n]];
+  const a=turns?ag(turns[n].id):AG[ORDER[n]];
   AG.forEach(x=>{if(x.state==="talk")x.state="seated"});a.state="talk";uiRoster();
   const m={id:a.id,text:"",time:hhmm(),sum:n===total-1};S.minutes.push(m);
   let [d,pp]=mEl(m);$("mins").append(d);$("mins").scrollTop=1e6;
   let full;
-  if(turns)full=turns[n].text;
+  if(turns)full=clean(turns[n].text);
   else if(mode==="gemini"){pp.textContent="...";
-   try{full=await gemSay(a,n,total-1,topic,hist)}
+   try{full=await gemSay(a,n,total-1,topic,hist,rv?"review":"meeting",ctx)}
    catch(e){if(my!==run)return;S.minutes.splice(S.minutes.indexOf(m),1);note(t("gemFail")+e.message);S.minutes.push(m);renderMins();
     mode="demo";full=demo(n);pp=$("mins").lastChild.querySelector("p")}
    if(my!==run)return}
@@ -587,10 +669,150 @@ async function convene(){
   for(let c=1;c<=full.length;c+=2){if(my!==run)return;pp.textContent=full.slice(0,c);m.text=pp.textContent;$("mins").scrollTop=1e6;await wait(22)}
   pp.textContent=m.text=full;hist.push({name:a.name,role:T.en.roles[a.i],text:full});snap();setProg((n+1)/total*100);await wait(mode==="gemini"?300:900);
  }
- AG.forEach(x=>{if(x.state==="talk")x.state="seated"});uiRoster();
- $("convene").disabled=$("conv2").disabled=false;snap();
+ AG.forEach(x=>{if(x.state==="talk")x.state="seated"});uiRoster();busy(false);
+ S.log.push({kind:rv?"review":"meeting",round:S.round,date:new Date().toLocaleString(),minutes:S.minutes.filter(m=>m.id).map(m=>({id:m.id,text:m.text,time:m.time}))});
+ saveHist();snap();
+ await makeTasks(my,rv);
 }
-$("convene").onclick=convene;$("conv2").onclick=convene;
+async function makeTasks(my,rv){
+ if(rv)S.round++;
+ S.phase="planning";renderNext();
+ const r=S.round;let list=null;
+ const tr=(S.log.slice(-1)[0]?.minutes||[]).map(m=>`${ag(m.id)?.name}: ${m.text}`).join("\n");
+ if(eff()!=="demo"){
+  try{
+   const res=await llm(`You are Ava, Chief of Staff at a small company. Turn meeting decisions into work tasks. Write task titles in ${LANGN[lang]}. Return only JSON.`,
+    `Agenda: ${S.topic}\nRound: ${r}\nMeeting transcript:\n${tr}\n\nMake 3 to 5 tasks for this round of work. Owners must come from: leo (Strategy), mia (Marketing), kai (Engineering), noah (Finance), zoe (Design), at most one task each. Return {"tasks":[{"owner":"mia","title":"..."}]}. Each title names a concrete deliverable, under 12 words, no em dashes, no emoji.`,true);
+   const seen=new Set();
+   list=(res&&res.tasks||[]).filter(x=>x&&OWN.includes(x.owner)&&typeof x.title==="string"&&!seen.has(x.owner)&&seen.add(x.owner)).slice(0,5);
+   if(list.length<2)throw new Error("no tasks");
+  }catch(e){if(my!==run)return;note(t("taskFail")+e.message);list=null}
+ }
+ if(my!==run)return;
+ if(!list)list=OWN.map((o,k)=>({owner:o,title:(r>1?t("revise")+": ":"")+t("dtasks")[k].replace(/\{t\}/g,S.topic)}));
+ list.forEach((x,k)=>S.tasks.push({id:S.sid+"-"+r+"-"+k,owner:x.owner,title:clean(x.title),out:"",status:"todo",round:r}));
+ S.phase="tasks";saveHist();renderNext();openBoard();snap();
+}
+async function startWork(){
+ const tasks=curTasks().filter(x=>x.status!=="done");if(!tasks.length)return;
+ const my=++run;busy(false);
+ S.phase="working";closeOv();
+ AG.forEach((a,i)=>{a.dest="idle";a.face=Math.PI;route(a,desks[i],false)});uiRoster();
+ if(view!=="walk")setView("workzone");
+ tasks.forEach(x=>x.status="doing");renderBoard();renderNext();
+ const t0=Date.now();while(AG.some(a=>a.path.length)&&Date.now()-t0<12000){await wait(150);if(my!==run)return}
+ tasks.forEach(x=>{ag(x.owner).state="work"});uiRoster();
+ let mode=eff();
+ for(const x of tasks){
+  const a=ag(x.owner),k=OWN.indexOf(x.owner);let out=null;
+  if(mode!=="demo"){
+   try{
+    const prev=S.tasks.filter(y=>y.owner===x.owner&&y.round<x.round&&y.out).slice(-1)[0];
+    out=clean(await llm(`You are ${a.name}, the ${T.en.roles[a.i]} executive at a small company. Produce the actual deliverable for your task, ready to use, not a description of it. Write in ${LANGN[lang]}. Plain text only: short lines, "- " for bullets, no markdown headings or bold, under 160 words, no em dashes, no emoji.`,
+     `Agenda: ${S.topic}\nRound: ${x.round}\nLatest meeting decision: ${lastDecision()}\nYour task: ${x.title}${prev?"\n\nYour previous version. Improve it based on the review:\n"+prev.out:""}`));
+   }catch(e){if(my!==run)return;note(t("outFail")+e.message);mode="demo"}
+  }
+  if(my!==run)return;
+  if(!out){await wait(1800);if(my!==run)return;out=t("douts")[Math.max(0,k)].replace(/\{t\}/g,S.topic)}
+  x.out=out;x.status="done";a.state="idle";uiRoster();renderBoard();renderNext();snap();
+ }
+ S.phase="worked";saveHist();renderNext();snap();
+}
+function finish(){S.phase="done";saveHist();renderNext();snap()}
+
+// next step box
+function renderNext(){
+ const ph=S.phase||"none",box=$("nextBtns");box.innerHTML="";
+ const cur=curTasks(),dn=cur.filter(x=>x.status==="done").length;
+ const msg={none:t("noSession"),meeting:t("inMeeting"),review:t("inMeeting"),planning:t("planning"),tasks:t("tasksReady"),working:t("workingN")+" "+dn+" / "+cur.length,worked:t("workedMsg"),done:t("finishedMsg")}[ph]||"";
+ $("nextMsg").textContent=(S.round&&ph!=="none"?t("round")+" "+S.round+" · ":"")+msg;
+ const add=(k,fn,main)=>{const b=document.createElement("button");b.textContent=t(k)+(k==="startWork"?" ("+cur.length+")":"");if(main)b.className="main";b.onclick=fn;box.append(b)};
+ if(ph==="tasks"){add("startWork",startWork,1);add("openBoard",()=>openBoard());add("finish",finish)}
+ if(ph==="working")add("openBoard",()=>openBoard());
+ if(ph==="worked"){add("reviewBtn",()=>convene("review"),1);add("openBoard",()=>openBoard());add("finish",finish)}
+ if(ph==="done"){add("openBoard",()=>openBoard());add("history",()=>openHist())}
+}
+
+// overlays
+let bSel=null,hSel=null;
+function closeOv(){$("boardOv").style.display=$("histOv").style.display="none"}
+function openBoard(id){bSel=id||null;$("histOv").style.display="none";$("boardOv").style.display="grid";renderBoard()}
+$("boardOv").addEventListener("click",e=>{if(e.target.id==="boardOv")closeOv()});
+$("histOv").addEventListener("click",e=>{if(e.target.id==="histOv")closeOv()});
+$("bClose").onclick=$("hClose").onclick=closeOv;
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function renderBoard(){
+ if($("boardOv").style.display!=="grid")return;
+ const body=$("bBody");body.innerHTML="";const tasks=S.tasks||[];
+ $("bTitle").textContent=t("tbTitle")+(S.topic?" · "+S.topic:"");
+ if(bSel){const x=tasks.find(y=>y.id===bSel);if(!x){bSel=null;return renderBoard()}
+  const a=ag(x.owner),wrap=el("div","det");
+  const bk=el("button",null,t("goBack"));bk.onclick=()=>{bSel=null;renderBoard()};
+  const h=el("h3",null,x.title);const meta=el("p","meta",`${nm(x.owner)} · ${t("round")} ${x.round} · ${t(x.status==="todo"?"todo":x.status)}`);meta.style.color=a.c;
+  const out=el("div","out",x.out||t("noResult"));
+  const cp=el("button",null,t("copy"));cp.onclick=()=>navigator.clipboard?.writeText(x.title+"\n\n"+(x.out||"")).then(()=>{cp.textContent=t("copied")}).catch(()=>{});
+  const row=el("div","btns");row.append(bk,cp);wrap.append(row,h,meta,el("h4",null,t("result")),out);body.append(wrap);return}
+ if(!tasks.length){body.append(el("p","meta",t("noSession")));return}
+ const cols=el("div","cols");
+ for(const st of["todo","doing","done"]){const c=el("div","col");const list=tasks.filter(x=>x.status===st).sort((p,q)=>q.round-p.round);
+  const hd=el("h3");hd.append(el("span",null,t(st)),el("span",null,String(list.length)));c.append(hd);
+  list.forEach(x=>{const a=ag(x.owner),b=el("button","card");b.style.borderLeftColor=a.c;
+   const who=el("small",null,`${nm(x.owner)} · ${t("round")} ${x.round}`);b.append(el("b",null,x.title),who);b.onclick=()=>{bSel=x.id;renderBoard()};c.append(b)});
+  cols.append(c)}
+ body.append(cols);
+}
+
+// history
+const HK="aio-history";
+const loadHist=()=>{try{const a=JSON.parse(ls.get(HK)||"[]");return Array.isArray(a)?a:[]}catch(e){return []}};
+function saveHist(){if(!S.sid)return;const arr=loadHist().filter(e=>e.id!==S.sid);
+ arr.unshift({id:S.sid,date:new Date().toLocaleString(),topic:S.topic,log:S.log||[],tasks:S.tasks||[]});ls.set(HK,JSON.stringify(arr.slice(0,40)))}
+function openHist(){hSel=null;$("boardOv").style.display="none";$("histOv").style.display="grid";renderHist()}
+function docBody(e){
+ return `<h1>${esc(e.topic)}</h1><p>${esc(e.date)}</p>`+
+  (e.log||[]).map(m=>`<h2>${esc(t(m.kind==="review"?"reviewK":"meetingK"))} · ${esc(t("round"))} ${m.round}</h2>`+m.minutes.map(x=>`<p><b>${esc(nm(x.id))}</b>: ${esc(x.text)}</p>`).join("")).join("")+
+  `<h2>${esc(t("tasksK"))}</h2>`+(e.tasks||[]).map(x=>`<h3>${esc(t("round"))} ${x.round} · ${esc(nm(x.owner))}: ${esc(x.title)}</h3><p style="white-space:pre-wrap">${esc(x.out||t("noResult"))}</p>`).join("");
+}
+const fname=s=>(String(s||"").replace(/[^\p{L}\p{N} _-]/gu,"").trim().slice(0,60)||"meeting");
+const docCss="body{font-family:Arial,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;font-size:11pt;line-height:1.5;color:#111}h1{font-size:20pt}h2{font-size:14pt;margin-top:18pt;border-bottom:1px solid #ccc}h3{font-size:12pt}";
+function exportWord(e){const html=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(e.topic)}</title><style>${docCss}</style></head><body>${docBody(e)}</body></html>`;
+ const u=URL.createObjectURL(new Blob(["﻿"+html],{type:"application/msword"}));const a=document.createElement("a");a.href=u;a.download=fname(e.topic)+".doc";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function exportPdf(e){const f=document.createElement("iframe");f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";document.body.append(f);
+ const d=f.contentDocument;d.open();d.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(e.topic)}</title><style>${docCss}@page{margin:18mm}</style></head><body>${docBody(e)}</body></html>`);d.close();
+ setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(x){}setTimeout(()=>f.remove(),3000)},400)}
+function plain(e){return `${e.topic}\n${e.date}\n\n`+(e.log||[]).map(m=>`[${t(m.kind==="review"?"reviewK":"meetingK")} · ${t("round")} ${m.round}]\n`+m.minutes.map(x=>`${nm(x.id)}: ${x.text}`).join("\n")).join("\n\n")+
+ `\n\n[${t("tasksK")}]\n`+(e.tasks||[]).map(x=>`${t("round")} ${x.round} · ${nm(x.owner)}: ${x.title}\n${x.out||t("noResult")}`).join("\n\n")}
+function renderHist(){
+ const body=$("hBody");body.innerHTML="";const arr=loadHist();
+ if(hSel){const e=arr.find(x=>x.id===hSel);if(!e){hSel=null;return renderHist()}
+  const row=el("div","btns");const mk=(k,fn)=>{const b=el("button",null,t(k));b.onclick=()=>fn(b);row.append(b)};
+  mk("goBack",()=>{hSel=null;renderHist()});mk("exportWord",()=>exportWord(e));mk("exportPdf",()=>exportPdf(e));
+  mk("copy",b=>navigator.clipboard?.writeText(plain(e)).then(()=>{b.textContent=t("copied")}).catch(()=>{}));
+  mk("del",()=>{ls.set(HK,JSON.stringify(arr.filter(x=>x.id!==e.id)));hSel=null;renderHist()});
+  body.append(row,el("p","meta",t("exportNote")),el("h3",null,e.topic),el("p","meta",e.date));
+  (e.log||[]).forEach(m=>{body.append(el("h4",null,`${t(m.kind==="review"?"reviewK":"meetingK")} · ${t("round")} ${m.round}`));
+   m.minutes.forEach(x=>{const p=el("p","hl");const b=el("b",null,nm(x.id)+": ");const a=ag(x.id);if(a)b.style.color=a.c;p.append(b,document.createTextNode(x.text));body.append(p)})});
+  body.append(el("h4",null,t("tasksK")));
+  (e.tasks||[]).forEach(x=>{const a=ag(x.owner);const h=el("p","hl");const b=el("b",null,`${t("round")} ${x.round} · ${nm(x.owner)}: `);if(a)b.style.color=a.c;h.append(b,document.createTextNode(x.title));body.append(h,el("div","out",x.out||t("noResult")))});
+  return}
+ if(!arr.length){body.append(el("p","meta",t("histEmpty")));return}
+ arr.forEach(e=>{const b=el("button","hrow");const l=el("span");l.append(el("b",null,e.topic),el("small",null,e.date));
+  const r=el("small",null,`${(e.log||[]).length} · ${t("tasksK")} ${(e.tasks||[]).length}`);b.append(l,r);b.onclick=()=>{hSel=e.id;renderHist()};body.append(b)});
+}
+$("boardBtn").onclick=()=>openBoard();$("histBtn").onclick=()=>openHist();
+
+// desk badges above each executive's desk
+AG.forEach(a=>{const b=document.createElement("button");b.className="bdg";b.style.display="none";$("labels").append(b);a.bdg=b;
+ b.onclick=()=>{const x=curTasks().find(y=>y.owner===a.id);if(x)openBoard(x.id)}});
+const bv=new THREE.Vector3();
+function updBadges(){for(const a of AG){const x=S.round?curTasks().find(y=>y.owner===a.id&&y.status!=="todo"):null;
+ if(!x){a.bdg.style.display="none";continue}
+ const d=desks[a.i];bv.set(d.x,2.75,d.z-1.4).project(cam);const on=bv.z<1&&Math.abs(bv.x)<1.05&&Math.abs(bv.y)<1.05;
+ a.bdg.style.display=on?"block":"none";if(!on)continue;
+ a.bdg.style.left=(bv.x+1)/2*innerWidth+"px";a.bdg.style.top=(1-bv.y)/2*innerHeight+"px";
+ const txt=x.status==="done"?t("viewDone"):t("work")+"...";if(a.bdg.textContent!==txt)a.bdg.textContent=txt;a.bdg.classList.toggle("dn",x.status==="done")}}
+
+$("convene").onclick=()=>convene("meeting");$("conv2").onclick=()=>convene("meeting");
 setInterval(()=>$("clock").textContent=hhmm(),1000*20);$("clock").textContent=hhmm();
 
 // ---------- state ----------
@@ -601,6 +823,9 @@ function start(d){
  S=Object.assign({lang:saved&&T[saved]?saved:"en",topic:"",minutes:[]},d&&typeof d==="object"?d:{});
  if(!["demo","gemini","claude"].includes(S.mode))S.mode=S.live?"claude":ls.get(GK)?"gemini":"demo";delete S.live;
  if(!T[S.lang])S.lang="en";if(!Array.isArray(S.minutes))S.minutes=[];
+ if(!Array.isArray(S.tasks))S.tasks=[];if(!Array.isArray(S.log))S.log=[];S.round=S.round|0;
+ if(S.phase==="working"){S.tasks.forEach(x=>{if(x.status==="doing")x.status="todo"});S.phase="tasks"}
+ if(["meeting","review","planning"].includes(S.phase)){const c=curTasks();S.phase=c.length?(c.every(x=>x.status==="done")?"worked":"tasks"):"none"}
  $("topic").value=S.topic||"";
  window.claude?.hot?.snapshot?.(()=>S);
  applyLang();setScreen(S.topic||t("title"));setView("overview");setProg(S.minutes.length?100:0);
