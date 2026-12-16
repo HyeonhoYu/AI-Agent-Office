@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Agent Office</title>
 <meta name="claude:search" content="A 3D virtual office where six AI executives sit at their desks and walk to a central meeting room when you type an agenda and convene a meeting. Their discussion appears as live meeting minutes beside the scene, written by Gemini when the viewer adds their own Gemini API key, or by prewritten demo lines. Camera views include overview, walk mode, meeting room, executive work zone and lobby, and the interface switches between English, Korean, Spanish, Japanese and Chinese. Similar to an AI agent office simulator or virtual boardroom.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff6b4a'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%231a0f0b'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='32' cy='12' r='5.5'/%3E%3Ccircle cx='49.3' cy='22' r='5.5'/%3E%3Ccircle cx='49.3' cy='42' r='5.5'/%3E%3Ccircle cx='32' cy='52' r='5.5'/%3E%3Ccircle cx='14.7' cy='42' r='5.5'/%3E%3Ccircle cx='14.7' cy='22' r='5.5'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -14,6 +15,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#cfd8dc;color:var(--in
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:10px;padding:8px 12px;min-height:40px}
 button:hover{background:rgba(255,255,255,.12)}
+button.pn:hover,#bottom button:hover{background:#2a3642}
 :focus-visible{outline:2px solid var(--sup);outline-offset:2px}
 .pn{background:var(--p);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(10px)}
 h2{font:600 14px/1.3 "Sora",var(--f);margin:0;color:var(--sup)}
@@ -28,7 +30,7 @@ h2{font:600 14px/1.3 "Sora",var(--f);margin:0;color:var(--sup)}
 header{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;pointer-events:none}
 header>*{pointer-events:auto}
 .brand{display:flex;gap:10px;align-items:center;padding:8px 14px}
-.logo{width:34px;height:34px;border-radius:9px;background:var(--ac);display:grid;place-items:center;font:700 14px "Sora";color:#1a0f0b}
+.logo{width:34px;height:34px;display:block}.logo svg{display:block}
 .brand b{font:700 16px/1.2 "Sora",var(--f);display:block}
 .live{font-size:12.5px;color:var(--sup);display:flex;gap:6px;align-items:center}
 .live i{width:7px;height:7px;border-radius:50%;background:var(--sup);display:inline-block}
@@ -39,7 +41,7 @@ header>*{pointer-events:auto}
 .tools select{background:var(--p);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:40px;font-size:14px}
 </style>
 <header>
-  <div class="brand pn"><div class="logo">AI</div><div><b data-i="title">AI Agent Office</b><span class="live"><i></i><span data-i="status">6 AI executives online</span></span></div></div>
+  <div class="brand pn"><div class="logo"><svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#ff6b4a"/><circle cx="32" cy="32" r="10" fill="#1a0f0b"/><g fill="#fff"><circle cx="32" cy="12" r="5.5"/><circle cx="49.3" cy="22" r="5.5"/><circle cx="49.3" cy="42" r="5.5"/><circle cx="32" cy="52" r="5.5"/><circle cx="14.7" cy="42" r="5.5"/><circle cx="14.7" cy="22" r="5.5"/></g></svg></div><div><b data-i="title">AI Agent Office</b><span class="live"><i></i><span data-i="status">6 AI executives online</span></span></div></div>
   <nav class="views pn" id="views">
     <button data-v="overview" class="on" data-i="v_overview">Overview</button>
     <button data-v="walk" data-i="v_walk">Walk around</button>
@@ -271,57 +273,122 @@ let sample=null;
 const cv=$("cv");
 const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-const scene=new THREE.Scene();scene.background=new THREE.Color("#cfd8dc");scene.fog=new THREE.Fog("#cfd8dc",45,90);
+const scene=new THREE.Scene();scene.background=new THREE.Color("#e4ebee");scene.fog=new THREE.Fog("#e4ebee",50,95);
 const cam=new THREE.PerspectiveCamera(50,1,.1,200);
-scene.add(new THREE.HemisphereLight("#ffffff","#8a7f72",.75));
-const sun=new THREE.DirectionalLight("#fff4e6",.85);sun.position.set(14,26,10);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26});scene.add(sun);
+scene.add(new THREE.HemisphereLight("#ffffff","#b89f86",.7));
+const sun=new THREE.DirectionalLight("#fff1dc",.9);sun.position.set(16,28,12);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26});scene.add(sun);
 
-const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
-function box(w,h,d,c,x,y,z,p=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
-function cyl(rt,rb,h,c,x,y,z,seg=24){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75},o));
+function box(w,h,d,c,x,y,z,p=scene,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==="string"?M(c,o):c);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function cyl(rt,rb,h,c,x,y,z,seg=24,p=scene,o){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),typeof c==="string"?M(c,o):c);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function canvasTex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
 
-// floor and zones
-const fl=box(44,.2,34,"#d8cbb5",0,-.1,0);fl.castShadow=false;
-box(44,.02,9,"#c9d3d6",0,.01,-9.5).castShadow=false;           // exec zone carpet
-box(16,.02,7,"#e8e1d4",0,.01,12).castShadow=false;             // lobby tiles
-const rug=new THREE.Mesh(new THREE.CircleGeometry(4.6,48),M("#a9b8bf"));rug.rotation.x=-Math.PI/2;rug.position.y=.02;rug.receiveShadow=true;scene.add(rug);
-// walls with window strips
-box(44,4,.3,"#eef0ee",0,2,-17);box(.3,4,34,"#eef0ee",-22,2,0);box(.3,4,34,"#eef0ee",22,2,0);
-for(let i=-3;i<=3;i++)box(4.6,1.6,.05,"#9ecbe0",i*6,2.4,-16.83);
-box(.05,1.6,26,"#9ecbe0",-21.83,2.4,0);box(.05,1.6,26,"#9ecbe0",21.83,2.4,0);
-// meeting room: glass ring with a door gap to the north, round table
+// wood plank floor
+const wood=canvasTex(512,512,(g,w,h)=>{const cs=["#cfae86","#c6a37b","#d6b78f","#c09a70"];
+ for(let r=0;r<8;r++){let x=-(r%2)*128;while(x<w){const L=160+((r*37+x)%3)*48;g.fillStyle=cs[(r+Math.abs(x))%4];g.fillRect(x,r*64,L,64);
+  g.fillStyle="rgba(90,60,30,.25)";g.fillRect(x,r*64,2,64);x+=L}
+  g.fillStyle="rgba(90,60,30,.3)";g.fillRect(0,r*64,w,2)}
+ for(let i=0;i<500;i++){g.fillStyle=`rgba(110,75,40,${Math.random()*.06})`;g.fillRect(Math.random()*w,Math.random()*h,40+Math.random()*80,1)}});
+wood.wrapS=wood.wrapT=THREE.RepeatWrapping;wood.repeat.set(6,5);
+const fl=box(44,.2,34,M("#ffffff",{map:wood,roughness:.6}),0,-.1,0);fl.castShadow=false;
+const flat=(w,d,c,x,z,y=.012)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),M(c,{roughness:.95}));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m};
+flat(36,7.5,"#4f6d7a",0,-10.6);                       // exec zone carpet
+flat(35.4,6.9,"#5b7c8a",0,-10.6,.016);
+const rug=new THREE.Mesh(new THREE.CircleGeometry(5.2,64),M("#33495a",{roughness:.95}));rug.rotation.x=-Math.PI/2;rug.position.y=.02;rug.receiveShadow=true;scene.add(rug);
+const rug2=new THREE.Mesh(new THREE.RingGeometry(4.9,5.05,64),M("#ff6b4a"));rug2.rotation.x=-Math.PI/2;rug2.position.y=.025;scene.add(rug2);
+flat(13,5.5,"#e9e2d6",0,12.6);flat(3,2,"#ff6b4a",0,16,.02);
+
+// walls, windows with mullions
+const wallM=M("#f4f1ec");
+box(44,4.2,.3,wallM,0,2.1,-17);box(.3,4.2,34,wallM,-22,2.1,0);box(.3,4.2,34,wallM,22,2.1,0);
+box(44,.3,.34,"#3b4a54",0,.15,-16.98);box(.34,.3,34,"#3b4a54",-21.98,.15,0);box(.34,.3,34,"#3b4a54",21.98,.15,0);
+const sky=canvasTex(64,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,"#7fc1e6");gr.addColorStop(1,"#d9f0fb");g.fillStyle=gr;g.fillRect(0,0,w,h)});
+const winM=new THREE.MeshBasicMaterial({map:sky});
+for(let i=-3;i<=3;i++){const p=new THREE.Mesh(new THREE.PlaneGeometry(5,2.2),winM);p.position.set(i*6,2.3,-16.84);scene.add(p);
+ for(const dx of[-2.5,0,2.5])box(.08,2.3,.08,"#3b4a54",i*6+dx,2.3,-16.8);box(5.08,.08,.08,"#3b4a54",i*6,1.2,-16.8);box(5.08,.08,.08,"#3b4a54",i*6,3.4,-16.8)}
+for(const sx of[-1,1])for(let i=-2;i<=2;i++){const p=new THREE.Mesh(new THREE.PlaneGeometry(4.4,2.2),winM);p.position.set(sx*21.84,2.3,i*5.6);p.rotation.y=-sx*Math.PI/2;scene.add(p);
+ box(.08,.08,4.5,"#3b4a54",sx*21.8,1.2,i*5.6);box(.08,.08,4.5,"#3b4a54",sx*21.8,3.4,i*5.6)}
+
+// bookshelves along the side walls of the exec zone
+const bookC=["#ff6b4a","#2ec4b6","#4c8dff","#f2c14e","#9b6bff","#e8e3da","#3b4a54"];
+for(const sx of[-1,1]){const x=sx*20.9;box(.8,2.6,4.6,"#8b6a4d",x,1.3,-11);
+ for(let s=0;s<3;s++){box(.82,.06,4.5,"#6f5440",x,.45+s*.8,-11);let z=-13.1;
+  while(z<-9.1){const w=.12+Math.random()*.12,hh=.45+Math.random()*.2;box(.5,hh,w,bookC[(Math.random()*7)|0],x-sx*.05,.48+s*.8+hh/2,z+w/2);z+=w+.02}}}
+
+// meeting room: glass ring with a north door, table, pendant light, agenda screen
 const glass=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.6,2.6,64,1,true,Math.PI+.4,Math.PI*2-.8),
- new THREE.MeshStandardMaterial({color:"#bfe6f2",transparent:true,opacity:.25,side:THREE.DoubleSide,roughness:.1}));
+ new THREE.MeshStandardMaterial({color:"#cdeef8",transparent:true,opacity:.22,side:THREE.DoubleSide,roughness:.05,metalness:.1}));
 glass.position.y=1.3;scene.add(glass);
-cyl(2.6,2.6,.12,"#6d5a48",0,1.05,0,48);cyl(.3,.5,1,"#3a3f45",0,.5,0);
-const seats=AG.map((_,i)=>{const a=i/6*Math.PI*2+Math.PI/6;const x=Math.cos(a)*3.25,z=Math.sin(a)*3.25;
- cyl(.4,.4,.5,"#2f3a44",x,.25,z,16);return new THREE.Vector3(x,0,z)});
-// executive desks
+const frame=new THREE.Mesh(new THREE.TorusGeometry(4.6,.05,8,96,Math.PI*2-.8),M("#3b4a54"));frame.rotation.x=Math.PI/2;frame.rotation.z=Math.PI/2+.4;frame.position.y=2.6;scene.add(frame);
+cyl(2.6,2.6,.12,"#f3efe8",0,1.05,0,64);cyl(2.62,2.62,.05,"#3b4a54",0,.98,0,64);cyl(.3,.6,1,"#3b4a54",0,.5,0);
+const ringL=new THREE.Mesh(new THREE.TorusGeometry(1.6,.07,12,64),new THREE.MeshStandardMaterial({color:"#fff3d6",emissive:"#ffd9a0",emissiveIntensity:1.3}));
+ringL.rotation.x=Math.PI/2;ringL.position.y=4.6;scene.add(ringL);
+const pl=new THREE.PointLight("#ffd9a0",.6,12);pl.position.set(0,3.8,0);scene.add(pl);
+let scrTex;const scrC=document.createElement("canvas");scrC.width=512;scrC.height=256;
+function setScreen(txt){const g=scrC.getContext("2d");g.fillStyle="#141c24";g.fillRect(0,0,512,256);
+ g.fillStyle="#ff6b4a";g.fillRect(0,0,512,10);g.fillStyle="#2ec4b6";g.font="600 26px Inter,sans-serif";g.textAlign="center";g.fillText("AGENDA",256,62);
+ g.fillStyle="#ffffff";let s=48;g.font=`700 ${s}px Sora,Inter,sans-serif`;const T0=String(txt||"").slice(0,60);
+ while(g.measureText(T0).width>470&&s>22){s-=2;g.font=`700 ${s}px Sora,Inter,sans-serif`}
+ const words=T0.split(" "),lines=[""];for(const w of words){const tl=lines[lines.length-1]?lines[lines.length-1]+" "+w:w;if(g.measureText(tl).width>470&&lines[lines.length-1])lines.push(w);else lines[lines.length-1]=tl}
+ lines.slice(0,2).forEach((l,i)=>g.fillText(l,256,140+i*(s+8)-(lines.length>1?s/2:0)));if(scrTex)scrTex.needsUpdate=true}
+setScreen("");scrTex=new THREE.CanvasTexture(scrC);
+const scr=new THREE.Group();scr.position.y=3.7;scene.add(scr);
+for(let k=0;k<4;k++){const p=new THREE.Mesh(new THREE.PlaneGeometry(1.6,.8),new THREE.MeshBasicMaterial({map:scrTex,side:THREE.DoubleSide}));
+ const a=k*Math.PI/2;p.position.set(Math.sin(a)*.82,0,Math.cos(a)*.82);p.rotation.y=a;scr.add(p)}
+box(1.7,.06,1.7,"#3b4a54",0,.43,0,scr);cyl(.02,.02,.6,"#3b4a54",0,.75,0,6,scr);
+function chair(x,z,ry,c){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;
+ cyl(.06,.06,.45,"#3b4a54",0,.22,0,8,g);cyl(.32,.32,.06,"#3b4a54",0,.03,0,16,g);box(.62,.12,.6,c,0,.5,0,g);box(.62,.6,.1,c,0,.85,-.28,g);scene.add(g);return g}
+const seats=AG.map((a,i)=>{const an=i/6*Math.PI*2+Math.PI/6;const x=Math.cos(an)*3.25,z=Math.sin(an)*3.25;
+ chair(Math.cos(an)*3.55,Math.sin(an)*3.55,Math.atan2(-x,-z),"#2f3a44");return new THREE.Vector3(Math.cos(an)*3.5,0,Math.sin(an)*3.5)});
+
+// executive desks with monitors, lamps, name plates
 const desks=AG.map((a,i)=>{const x=-12.5+i*5,z=-11;
- box(3,.12,1.4,"#8a6d52",x,1,z);box(.1,1,1.2,"#6e5642",x-1.4,.5,z);box(.1,1,1.2,"#6e5642",x+1.4,.5,z);
- box(1.3,.8,.06,"#1d2329",x,1.55,z-.45);
- const s=new THREE.Mesh(new THREE.PlaneGeometry(1.18,.68),new THREE.MeshBasicMaterial({color:a.c}));s.position.set(x,1.55,z-.41);scene.add(s);
- cyl(.4,.4,.5,"#2f3a44",x,.25,z+1.4,16);
- return new THREE.Vector3(x,0,z+1.4)});
-// lobby
-box(4.5,1.1,1.1,"#efe9df",0,.55,10.5);box(4.7,.08,1.3,"#ff6b4a",0,1.12,10.5);
-box(3.2,.6,1.1,"#5b6b75",-6,.3,12);box(3.2,.6,1.1,"#5b6b75",6,.3,12);
-for(const [x,z] of [[-9,14],[9,14],[-20,-15],[20,-15],[-20,5],[20,5],[-4,-5],[4,-5]]){cyl(.45,.35,.8,"#7a5c45",x,.4,z,12);
- const l=new THREE.Mesh(new THREE.IcosahedronGeometry(.85,0),M("#3f8f5a"));l.position.set(x,1.5,z);l.castShadow=true;scene.add(l)}
-box(3,.02,2,"#ff6b4a",0,.03,15.5).castShadow=false;
+ box(3,.1,1.4,"#f3efe8",x,1,z);box(3.02,.04,1.42,"#3b4a54",x,.94,z);
+ for(const dx of[-1.35,1.35])box(.08,.92,1.2,"#3b4a54",x+dx,.46,z);
+ box(1.35,.82,.05,"#1d2329",x,1.6,z-.45);cyl(.04,.04,.3,"#3b4a54",x,1.18,z-.45,8);
+ const s=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.72),new THREE.MeshStandardMaterial({color:a.c,emissive:a.c,emissiveIntensity:.6}));s.position.set(x,1.6,z-.42);scene.add(s);
+ box(.8,.03,.28,"#2b3138",x,1.07,z+.05);box(.14,.03,.2,"#2b3138",x+.6,1.07,z+.1);
+ cyl(.08,.08,.16,a.c,x-1.05,1.13,z+.2,12);
+ cyl(.09,.12,.04,"#3b4a54",x+1.1,1.07,z-.3,12);cyl(.02,.02,.45,"#3b4a54",x+1.1,1.3,z-.3,6);
+ const sh=new THREE.Mesh(new THREE.ConeGeometry(.16,.18,16,1,true),new THREE.MeshStandardMaterial({color:"#fff3d6",emissive:"#ffd9a0",emissiveIntensity:.8,side:THREE.DoubleSide}));sh.position.set(x+1.1,1.58,z-.3);scene.add(sh);
+ const nt=canvasTex(256,64,(g)=>{g.fillStyle=a.c;g.fillRect(0,0,256,64);g.fillStyle="#141c24";g.font="700 38px Sora,Inter,sans-serif";g.textAlign="center";g.fillText(a.name,128,46)});
+ const np=new THREE.Mesh(new THREE.PlaneGeometry(.6,.15),new THREE.MeshBasicMaterial({map:nt}));np.position.set(x,1.1,z+.72);scene.add(np);
+ box(.06,1.3,1.6,M("#cdeef8",{transparent:true,opacity:.35}),x+2.5,.65,z).castShadow=false;
+ chair(x,z+1.45,Math.PI,"#2f3a44");
+ return new THREE.Vector3(x,0,z+1.5)});
+
+// lobby: reception, sign wall, sofas, coffee table
+box(5,1.1,1.1,"#f3efe8",0,.55,10.5);box(5.1,.08,1.3,"#3b4a54",0,1.14,10.5);box(5.02,.5,.02,"#ff6b4a",0,.55,11.06);
+const sign=canvasTex(1024,256,(g,w,h)=>{g.fillStyle="#1d2329";g.fillRect(0,0,w,h);
+ g.fillStyle="#ff6b4a";g.beginPath();g.roundRect?g.roundRect(60,48,160,160,32):g.rect(60,48,160,160);g.fill();
+ g.fillStyle="#1a0f0b";g.beginPath();g.arc(140,128,30,0,7);g.fill();g.fillStyle="#fff";for(let k=0;k<6;k++){const an=k*Math.PI/3-Math.PI/2;g.beginPath();g.arc(140+Math.cos(an)*56,128+Math.sin(an)*56,13,0,7);g.fill()}
+ g.fillStyle="#fff";g.font="700 92px Sora,Inter,sans-serif";g.fillText("AI Agent Office",270,160)});
+box(8,2.2,.2,"#1d2329",0,1.6,8.6);const sp=new THREE.Mesh(new THREE.PlaneGeometry(7.6,1.9),new THREE.MeshBasicMaterial({map:sign}));sp.position.set(0,1.6,8.71);sp.rotation.y=0;scene.add(sp);
+const sp2=sp.clone();sp2.position.z=8.49;sp2.rotation.y=Math.PI;scene.add(sp2);
+function sofa(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;
+ box(3,.45,1.1,"#456a7a",0,.3,0,g);box(3,.7,.25,"#456a7a",0,.7,-.45,g);for(const dx of[-1.4,1.4])box(.22,.55,1.1,"#3b5a68",dx,.45,0,g);
+ box(1.3,.14,.85,"#5b8597",-.68,.6,.05,g);box(1.3,.14,.85,"#5b8597",.68,.6,.05,g);scene.add(g)}
+sofa(-6.2,13.2,Math.PI/2);sofa(6.2,13.2,-Math.PI/2);
+cyl(.9,.9,.08,"#f3efe8",0,.45,13.2,32);cyl(.08,.08,.42,"#3b4a54",0,.21,13.2,8);
 
 // ---------- characters ----------
-function person(color,skin="#e9c4a0"){
+const HAIR=["#2b1d14","#4a3222","#1d1d22","#6b3e1f","#2a2a30","#8a5a2b","#3a2618"];
+function person(color,hair="#2b1d14",skin="#eac39f"){
  const g=new THREE.Group();
- const legs=[-.15,.15].map(x=>{const p=new THREE.Group();p.position.set(x,.75,0);box(.22,.75,.24,"#2b3138",0,-.38,0,p);g.add(p);return p});
- box(.62,.75,.38,color,0,1.15,0,g);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.3,20,16),M(skin));head.position.y=1.8;head.castShadow=true;g.add(head);
- box(.4,.1,.1,"#1d2329",0,1.83,.26,g);
- const halo=new THREE.Mesh(new THREE.TorusGeometry(.32,.05,8,32),new THREE.MeshBasicMaterial({color}));halo.rotation.x=Math.PI/2;halo.position.y=2.35;halo.visible=false;g.add(halo);
- scene.add(g);return {g,legs,head,halo};
+ const legs=[-.14,.14].map(x=>{const p=new THREE.Group();p.position.set(x,.78,0);box(.2,.72,.22,"#2b3138",0,-.36,0,p);box(.22,.1,.32,"#1d2329",0,-.73,.05,p);g.add(p);return p});
+ const tor=cyl(.3,.25,.78,color,0,1.17,0,20,g);tor.scale.z=.7;
+ const sh=new THREE.Mesh(new THREE.SphereGeometry(.3,20,12,0,Math.PI*2,0,Math.PI/2),M(color));sh.scale.set(1,.35,.7);sh.position.y=1.55;sh.castShadow=true;g.add(sh);
+ const arms=[.37,-.37].map(x=>{const p=new THREE.Group();p.position.set(x,1.5,0);cyl(.075,.07,.66,color,0,-.32,0,10,p);
+  const hd=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),M(skin));hd.position.y=-.68;p.add(hd);g.add(p);return p});
+ const head=new THREE.Group();head.position.y=1.9;g.add(head);
+ const sk=new THREE.Mesh(new THREE.SphereGeometry(.28,24,18),M(skin));sk.castShadow=true;head.add(sk);
+ const hr=new THREE.Mesh(new THREE.SphereGeometry(.3,24,14,0,Math.PI*2,0,Math.PI*.52),M(hair,{roughness:.9}));hr.rotation.x=-.25;hr.position.set(0,.03,-.03);head.add(hr);
+ for(const ex of[-.1,.1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),M("#1d2329"));e.position.set(ex,.02,.25);head.add(e)}
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(.34,.045,8,32),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.9}));halo.rotation.x=Math.PI/2;halo.position.y=2.45;halo.visible=false;g.add(halo);
+ scene.add(g);return {g,legs:[legs[0],legs[1],arms[0],arms[1]],head,halo};
 }
-AG.forEach((a,i)=>{Object.assign(a,person(a.c),{i,path:[],state:"idle",face:Math.PI,speed:3.2});
+AG.forEach((a,i)=>{Object.assign(a,person(a.c,HAIR[i]),{i,path:[],state:"idle",face:Math.PI,speed:3.2});
  a.g.position.copy(desks[i]);a.g.rotation.y=Math.PI;
  const d=document.createElement("div");d.style.cssText="position:absolute;transform:translate(-50%,-100%);padding:3px 9px;border-radius:20px;background:rgba(16,22,30,.88);font:600 12px/1.4 var(--f);white-space:nowrap;border:1px solid "+a.c;
  $("labels").appendChild(d);a.lab=d});
@@ -339,7 +406,7 @@ const route=(a,dest,toMeeting)=>{
 
 // ---------- camera ----------
 const VIEWS={overview:{t:[0,0,0],r:36,ph:.88,th:.55},meeting:{t:[0,0,0],r:13,ph:.82,th:.35},
- workzone:{t:[0,0,-10],r:15,ph:.95,th:0},lobby:{t:[0,0,11],r:14,ph:1.05,th:.4}};
+ workzone:{t:[0,0,-11],r:12,ph:1,th:0},lobby:{t:[0,0,11],r:14,ph:1.05,th:.4}};
 const camS={t:new THREE.Vector3(),r:36,ph:.88,th:.55},goal={t:new THREE.Vector3(),r:36,ph:.88,th:.55};
 let view="overview";
 function setView(v){view=v;
@@ -396,9 +463,11 @@ function tick(){
    const d=tmp.copy(a.path[0]).sub(p);d.y=0;const L=d.length(),st=a.speed*dt;
    if(L<=st){p.copy(a.path[0]);a.path.shift();if(!a.path.length){a.state=a.dest;a.g.rotation.y=a.face;uiRoster()}}
    else{p.addScaledVector(d,st/L);a.g.rotation.y=Math.atan2(d.x,d.z)}
-   a.legs.forEach((l,j)=>l.rotation.x=Math.sin(T0*10+j*Math.PI)*.55);
-  }else a.legs.forEach(l=>l.rotation.x*=.8);
-  a.halo.visible=a.state==="talk";if(a.halo.visible){a.halo.rotation.z=T0*2;a.head.position.y=1.8+Math.sin(T0*8)*.03}
+   a.sit=0;a.legs.forEach((l,j)=>l.rotation.x=Math.sin(T0*10+j*Math.PI)*.55);
+  }else{a.sit=Math.min(1,(a.sit||0)+dt*3);const tk=a.state==="talk"?Math.sin(T0*6)*.25:0;
+   a.legs[0].rotation.x=a.legs[1].rotation.x=-1.45*a.sit;a.legs[2].rotation.x=-.55*a.sit-tk;a.legs[3].rotation.x=-.55*a.sit+tk*.5}
+  p.y=-.22*(a.sit||0);
+  a.halo.visible=a.state==="talk";if(a.halo.visible){a.halo.rotation.z=T0*2;a.head.position.y=1.9+Math.sin(T0*8)*.03}
   tmp.set(p.x,2.55,p.z).project(cam);
   const on=tmp.z<1&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1;a.lab.style.display=on?"block":"none";
   if(on){a.lab.style.left=(tmp.x+1)/2*innerWidth+"px";a.lab.style.top=(1-tmp.y)/2*innerHeight+"px"}
@@ -489,7 +558,7 @@ Each text is 1 or 2 sentences, under 45 words, specific to the agenda. Do not us
 async function convene(){
  const topic=$("topic").value.trim();
  if(!topic){$("topic").focus();note(t("needTopic"));return}
- const my=++run;S.topic=topic;$("convene").disabled=$("conv2").disabled=true;
+ const my=++run;S.topic=topic;setScreen(topic);$("convene").disabled=$("conv2").disabled=true;
  if(view!=="walk")setView("meeting");
  S.minutes=[];renderMins();setProg(0);toSeats();
  let mode=eff();
@@ -534,7 +603,7 @@ function start(d){
  if(!T[S.lang])S.lang="en";if(!Array.isArray(S.minutes))S.minutes=[];
  $("topic").value=S.topic||"";
  window.claude?.hot?.snapshot?.(()=>S);
- applyLang();setView("overview");setProg(S.minutes.length?100:0);
+ applyLang();setScreen(S.topic||t("title"));setView("overview");setProg(S.minutes.length?100:0);
  camS.t.copy(goal.t);camS.r=goal.r+14;camS.ph=goal.ph;camS.th=goal.th-.8;
  tick();
 }
