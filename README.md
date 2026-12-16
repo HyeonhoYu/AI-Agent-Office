@@ -11,8 +11,14 @@ A 3D virtual office where six AI executives work at their desks and walk to a ce
 - Live meeting minutes with copy and reset
 - Languages: English (default), Korean, Spanish, Japanese, Chinese
 
+## Meeting modes
+
+- **Demo:** prewritten sample lines, no key needed.
+- **Gemini:** open "AI mode", paste a Gemini API key (free at https://aistudio.google.com/apikey), press "Test key" to load the models your key can use, and pick one. Each executive is a separate Gemini call that reads the discussion so far, so they react to each other. The key is stored only in your browser (localStorage) and is sent only to Google's Gemini API.
+- **Claude:** works only when the page runs as a Claude artifact.
+
+All six executives use the same Gemini model; each one gets its own role instructions.
+
 ## Run
 
 Open `index.html` in a browser, or turn on GitHub Pages for this repository.
-
-Outside Claude, meetings run in demo mode with prewritten sample lines. Live mode (Claude writes the discussion) works only when the page runs as a Claude artifact.

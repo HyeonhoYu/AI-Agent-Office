@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Agent Office</title>
-<meta name="claude:search" content="A 3D virtual office where six AI executives sit at their desks and walk to a central meeting room when you type an agenda and convene a meeting. Their discussion appears as live meeting minutes beside the scene. Camera views include overview, walk mode, meeting room, executive work zone and lobby, and the interface switches between English, Korean, Spanish, Japanese and Chinese. Similar to an AI agent office simulator or virtual boardroom.">
+<meta name="claude:search" content="A 3D virtual office where six AI executives sit at their desks and walk to a central meeting room when you type an agenda and convene a meeting. Their discussion appears as live meeting minutes beside the scene, written by Gemini when the viewer adds their own Gemini API key, or by prewritten demo lines. Camera views include overview, walk mode, meeting room, executive work zone and lobby, and the interface switches between English, Korean, Spanish, Japanese and Chinese. Similar to an AI agent office simulator or virtual boardroom.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -128,7 +128,8 @@ footer b{color:var(--ink)}
 #modal .pn{max-width:440px;padding:20px;display:flex;flex-direction:column;gap:12px}
 #modal h3{font:700 19px/1.3 "Sora",var(--f);margin:0}
 #modal p{margin:0;color:var(--mut)}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#modal .pn{max-height:92vh;overflow:auto}
 .seg button.on{background:var(--sup);color:#082b28;font-weight:700}
 @media (max-width:820px){
  #left{top:auto;bottom:52px;left:8px;right:8px;width:auto;max-height:42vh}
@@ -155,7 +156,16 @@ body.nopanel #left,body.nopanel #right{display:none!important}
   <div class="pn">
     <h3 data-i="mTitle">AI meeting mode</h3>
     <p data-i="mText">Demo mode plays prewritten sample lines. Live mode asks Claude to write a real discussion about your agenda, in the language you picked.</p>
-    <div class="seg"><button id="mDemo" data-i="demo">Demo</button><button id="mLive" data-i="liveMode">Live (Claude)</button></div>
+    <div class="seg"><button id="mDemo" data-i="demo">Demo</button><button id="mGem" data-i="gemini">Gemini</button><button id="mLive" data-i="liveMode">Claude</button></div>
+    <div id="gemBox" style="display:flex;flex-direction:column;gap:8px">
+      <label for="gkey" style="font-size:13px;font-weight:600" data-i="keyLabel">Gemini API key</label>
+      <input id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..." style="background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:16px">
+      <label for="gmodel" style="font-size:13px;font-weight:600" data-i="modelLabel">Model</label>
+      <select id="gmodel" style="background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:15px;min-height:42px"></select>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="gSave" data-i="save">Save</button><button id="gTest" data-i="test">Test key</button><button id="gDel" data-i="removeKey">Remove key</button></div>
+      <p style="font-size:12.5px" data-i="keyNote">The key is saved only in this browser.</p>
+      <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--sup);font-size:13px" data-i="getKey">Get a free key at Google AI Studio</a>
+    </div>
     <p id="mStat" style="font-size:13px"></p>
     <button id="mClose" data-i="close">Close</button>
   </div>
@@ -209,6 +219,36 @@ chips:["爆款营销","零成本方案","新网页应用"],
 roles:["幕僚长","战略","市场","技术","财务","设计"],
 lines:["感谢大家参加。今天的议题是“{t}”。请各部门依次发言。","关于“{t}”，建议设定一个未来30天的明确目标，以及一个每周跟踪的数字。","我会为“{t}”准备三条简短的宣传角度，先在小范围测试再决定。","“{t}”的第一个版本可以先做成一个网页上线，再根据实际使用增加功能。","预算尽量保持为零：先用免费工具，确认有效后再投入。","我会让“{t}”的首屏五秒内就能看懂：一张图，一个按钮。","决定：对“{t}”进行为期两周的试点。负责人已确定，我会分享会议记录。"]}
 };
+const T2={
+en:{gemini:"Gemini",liveMode:"Claude",keyLabel:"Gemini API key",modelLabel:"Model",save:"Save",test:"Test key",removeKey:"Remove key",keyNote:"The key is saved only in this browser and sent only to Google's Gemini API.",gemOK:"Connected. Models loaded.",gemFail:"Could not reach Gemini: ",gemNoKey:"Enter a Gemini API key first (AI mode button).",noteGem:"Gemini mode: each executive is a separate Gemini call that reads the discussion so far.",saved:"Saved",getKey:"Get a free key at Google AI Studio",noteClaude:"Claude mode: Claude writes each meeting.",mText:"Demo plays prewritten sample lines. Gemini mode uses your own API key so the six executives really debate your agenda. Claude mode works only inside Claude."},
+ko:{gemini:"Gemini",liveMode:"Claude",keyLabel:"Gemini API 키",modelLabel:"모델",save:"저장",test:"키 테스트",removeKey:"키 삭제",keyNote:"키는 이 브라우저에만 저장되고 Google Gemini API로만 전송됩니다.",gemOK:"연결되었습니다. 모델 목록을 불러왔어요.",gemFail:"Gemini에 연결하지 못했습니다: ",gemNoKey:"먼저 Gemini API 키를 입력해 주세요 (AI 모드 버튼).",noteGem:"Gemini 모드: 임원마다 따로 Gemini를 호출하고, 앞사람 발언을 읽고 답합니다.",saved:"저장됨",getKey:"Google AI Studio에서 무료 키 받기",noteClaude:"Claude 모드: Claude가 회의 내용을 작성합니다.",mText:"데모 모드는 미리 써 둔 예시 대사를 보여줍니다. Gemini 모드는 본인 API 키로 6명의 임원이 안건을 실제로 토론합니다. Claude 모드는 Claude 안에서만 작동합니다."},
+es:{gemini:"Gemini",liveMode:"Claude",keyLabel:"Clave de API de Gemini",modelLabel:"Modelo",save:"Guardar",test:"Probar clave",removeKey:"Borrar clave",keyNote:"La clave se guarda solo en este navegador y solo se envía a la API de Gemini de Google.",gemOK:"Conectado. Modelos cargados.",gemFail:"No se pudo conectar con Gemini: ",gemNoKey:"Primero escribe una clave de API de Gemini (botón Modo IA).",noteGem:"Modo Gemini: cada ejecutivo es una llamada aparte a Gemini que lee la discusión hasta ese momento.",saved:"Guardado",getKey:"Obtén una clave gratis en Google AI Studio",noteClaude:"Modo Claude: Claude escribe cada reunión.",mText:"El modo demo muestra frases de ejemplo. El modo Gemini usa tu propia clave para que los seis ejecutivos debatan tu tema de verdad. El modo Claude solo funciona dentro de Claude."},
+ja:{gemini:"Gemini",liveMode:"Claude",keyLabel:"Gemini APIキー",modelLabel:"モデル",save:"保存",test:"キーをテスト",removeKey:"キーを削除",keyNote:"キーはこのブラウザにのみ保存され、GoogleのGemini APIにのみ送信されます。",gemOK:"接続しました。モデル一覧を読み込みました。",gemFail:"Geminiに接続できませんでした: ",gemNoKey:"先にGemini APIキーを入力してください（AIモードボタン）。",noteGem:"Geminiモード：役員ごとに別々にGeminiを呼び出し、それまでの議論を読んで発言します。",saved:"保存済み",getKey:"Google AI Studioで無料キーを取得",noteClaude:"Claudeモード：Claudeが会議内容を作成します。",mText:"デモモードは用意済みのサンプル発言を表示します。Geminiモードでは自分のAPIキーで6名の役員が実際に議論します。ClaudeモードはClaude内でのみ動作します。"},
+zh:{gemini:"Gemini",liveMode:"Claude",keyLabel:"Gemini API 密钥",modelLabel:"模型",save:"保存",test:"测试密钥",removeKey:"删除密钥",keyNote:"密钥只保存在此浏览器中，并且只发送到 Google 的 Gemini API。",gemOK:"已连接，模型列表已加载。",gemFail:"无法连接 Gemini：",gemNoKey:"请先输入 Gemini API 密钥（AI 模式按钮）。",noteGem:"Gemini 模式：每位高管单独调用一次 Gemini，并阅读之前的讨论后发言。",saved:"已保存",getKey:"在 Google AI Studio 免费获取密钥",noteClaude:"Claude 模式：由 Claude 撰写会议内容。",mText:"演示模式播放预先写好的示例发言。Gemini 模式使用你自己的 API 密钥，让六位高管真正讨论议题。Claude 模式只在 Claude 中可用。"}};
+for(const k in T2)Object.assign(T[k],T2[k]);
+const ls={get:k=>{try{return localStorage.getItem(k)||""}catch(e){return ""}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
+const GK="aio-gemini-key",GM="aio-gemini-model",GL="aio-gemini-models",GURL="https://generativelanguage.googleapis.com/v1beta/";
+const DEFM=["gemini-2.5-flash","gemini-2.5-pro","gemini-2.0-flash"];
+async function gemModels(key){
+ const r=await fetch(GURL+"models?pageSize=200",{headers:{"x-goog-api-key":key}});const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(j.error?.message||("HTTP "+r.status));
+ return (j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent")&&/gemini/i.test(m.name)&&!/embed|tts|image|live|audio/i.test(m.name)).map(m=>m.name.replace("models/",""));
+}
+async function gemSay(a,n,last,topic,hist){
+ const key=ls.get(GK),model=ls.get(GM)||DEFM[0],role=T.en.roles[a.i];
+ const task=n===0?"Open the meeting: frame the agenda and say what decision is needed today.":
+  n===last?"Close the meeting: state the decision, who owns what, and the next step, drawing on what everyone said.":
+  `Give one concrete idea from the ${role} point of view. When useful, react to an earlier speaker by name, agreeing or pushing back.`;
+ const sys=`You are ${a.name}, the ${role} executive at a small company, speaking in a live executive meeting with five other AI executives. Always reply in ${LANGN[lang]}. ${task} Reply with 1 or 2 spoken sentences, under 45 words. No lists, no name prefix, no em dashes, no emoji.`;
+ const tr=hist.length?hist.map(h=>`${h.name} (${h.role}): ${h.text}`).join("\n"):"(nobody has spoken yet)";
+ const r=await fetch(GURL+"models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+  body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts:[{text:`Agenda: ${topic}\n\nMeeting so far:\n${tr}\n\nYour turn, ${a.name}.`}]}],generationConfig:{temperature:.9,maxOutputTokens:2048}})});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(j.error?.message||("HTTP "+r.status));
+ let s=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim();
+ if(!s)throw new Error(j.promptFeedback?.blockReason||"empty answer");
+ return s.replace(new RegExp("^\\**"+a.name+"\\**\\s*[:：]\\s*"),"").replace(/\s*[—–]\s*/g,", ");
+}
 const LANGN={en:"English",ko:"Korean",es:"Spanish",ja:"Japanese",zh:"Simplified Chinese"};
 
 const AG=[
@@ -389,11 +429,14 @@ function applyLang(){
  $("chips").innerHTML=t("chips").map((c,i)=>`<button data-c="${i}">${c}</button>`).join("");
  uiMode();uiRoster();renderMins();
 }
-function uiMode(){const lv=S.live&&!!sample;
- $("modeTag").textContent=lv?"LIVE":"DEMO";$("modeTag").classList.toggle("lv",lv);
- $("modeNote").textContent=lv?t("noteLive"):t("noteDemo");
- $("mDemo").classList.toggle("on",!lv);$("mLive").classList.toggle("on",lv);
- $("mStat").textContent=sample?t("liveOn"):t("liveOff");$("mLive").disabled=!sample;
+function eff(){return S.mode==="gemini"&&ls.get(GK)?"gemini":S.mode==="claude"&&sample?"claude":"demo"}
+function fillModels(list,sel){const ms=list&&list.length?list:DEFM;const cur=sel||ls.get(GM)||DEFM[0];
+ const o=ms.includes(cur)?ms:[cur,...ms];$("gmodel").innerHTML="";o.forEach(m=>{const e=document.createElement("option");e.value=e.textContent=m;$("gmodel").append(e)});$("gmodel").value=cur}
+function uiMode(){const m=eff();
+ $("modeTag").textContent=m.toUpperCase();$("modeTag").classList.toggle("lv",m!=="demo");
+ $("modeNote").textContent=m==="gemini"?t("noteGem"):m==="claude"?t("noteClaude"):(S.mode==="gemini"?t("gemNoKey"):t("noteDemo"));
+ $("mDemo").classList.toggle("on",S.mode==="demo");$("mGem").classList.toggle("on",S.mode==="gemini");$("mLive").classList.toggle("on",S.mode==="claude");
+ $("mLive").disabled=!sample;$("gemBox").style.display=S.mode==="gemini"?"flex":"none";
 }
 $("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){$("topic").value=b.textContent;S.topic=b.textContent;snap()}});
 $("topic").addEventListener("input",()=>{S.topic=$("topic").value;snap()});
@@ -403,11 +446,19 @@ const cyc=["overview","meeting","workzone","lobby","walk"];
 $("camBtn").onclick=()=>setView(cyc[(cyc.indexOf(view)+1)%cyc.length]);
 $("hideBtn").onclick=()=>{document.body.classList.toggle("nopanel");applyLang()};
 $("minBtn").onclick=()=>{document.body.classList.remove("nopanel");document.body.classList.toggle("showmin");applyLang()};
-$("apiBtn").onclick=()=>{$("modal").style.display="grid";uiMode()};
+$("apiBtn").onclick=()=>{$("modal").style.display="grid";$("gkey").value=ls.get(GK);let l=[];try{l=JSON.parse(ls.get(GL)||"[]")}catch(e){}fillModels(l);$("mStat").textContent="";uiMode()};
 $("mClose").onclick=()=>$("modal").style.display="none";
 $("modal").addEventListener("click",e=>{if(e.target.id==="modal")$("modal").style.display="none"});
-$("mDemo").onclick=()=>{S.live=false;uiMode();snap()};
-$("mLive").onclick=()=>{if(sample){S.live=true;uiMode();snap()}};
+$("mDemo").onclick=()=>{S.mode="demo";uiMode()};
+$("mGem").onclick=()=>{S.mode="gemini";uiMode()};
+$("mLive").onclick=()=>{if(sample){S.mode="claude";uiMode()}};
+$("gSave").onclick=()=>{ls.set(GK,$("gkey").value.trim());ls.set(GM,$("gmodel").value);if(ls.get(GK))S.mode="gemini";$("mStat").textContent=t("saved");uiMode()};
+$("gmodel").onchange=()=>ls.set(GM,$("gmodel").value);
+$("gDel").onclick=()=>{ls.set(GK,"");$("gkey").value="";$("mStat").textContent=t("saved");uiMode()};
+$("gTest").onclick=async()=>{const k=$("gkey").value.trim();if(!k){$("mStat").textContent=t("gemNoKey");return}
+ $("mStat").textContent="...";
+ try{const l=await gemModels(k);ls.set(GK,k);ls.set(GL,JSON.stringify(l));const pick=l.includes($("gmodel").value)?$("gmodel").value:(l.find(x=>/flash/.test(x)&&!/lite|exp|preview/.test(x))||l[0]);fillModels(l,pick);ls.set(GM,pick);S.mode="gemini";$("mStat").textContent=t("gemOK")+" ("+l.length+")";uiMode()}
+ catch(e){$("mStat").textContent=t("gemFail")+e.message}};
 $("reset").onclick=()=>{S.minutes=[];renderMins();setProg(0);snap()};
 $("copy").onclick=()=>{const txt=S.minutes.map(m=>{const a=AG.find(x=>x.id===m.id);return `[${m.time}] ${a?a.name+" ("+t("roles")[a.i]+")":m.who}: ${m.text}`}).join("\n");
  navigator.clipboard?.writeText(txt).then(()=>{$("copy").textContent=t("copied");setTimeout(()=>$("copy").textContent=t("copy"),1500)}).catch(()=>{})};
@@ -435,20 +486,31 @@ async function convene(){
  const my=++run;S.topic=topic;$("convene").disabled=$("conv2").disabled=true;
  if(view!=="walk")setView("meeting");
  S.minutes=[];renderMins();setProg(0);toSeats();
+ let mode=eff();
+ if(S.mode==="gemini"&&mode!=="gemini")note(t("gemNoKey"));
  let turnsP=null;
- if(S.live&&sample){const [d,p]=mEl({id:"ava",text:t("preparing"),time:hhmm()});$("mins").append(d);turnsP=getLive(topic).catch(()=>null)}
+ if(mode==="claude"){const [d]=mEl({id:"ava",text:t("preparing"),time:hhmm()});$("mins").append(d);turnsP=getLive(topic).catch(()=>null)}
  const t0=Date.now();while(AG.some(a=>a.path.length)&&Date.now()-t0<12000){await wait(150);if(my!==run)return}
  let turns=turnsP?await turnsP:null;if(my!==run)return;
- if(turnsP&&!turns){S.minutes=[];renderMins();note(t("liveFail"))}
- if(!turns){S.minutes=S.minutes.filter(m=>!m.id);renderMins();turns=ORDER.map((ix,n)=>({id:AG[ix].id,text:t("lines")[n].replace(/\{t\}/g,topic)}))}
- else{S.minutes=[];renderMins()}
- for(let n=0;n<turns.length;n++){
-  const a=AG.find(x=>x.id===turns[n].id);AG.forEach(x=>{if(x.state==="talk")x.state="seated"});a.state="talk";uiRoster();
-  const m={id:a.id,text:"",time:hhmm(),sum:n===turns.length-1};S.minutes.push(m);
-  const [d,p]=mEl(m);$("mins").append(d);
-  const full=turns[n].text;
-  for(let c=1;c<=full.length;c+=2){if(my!==run)return;p.textContent=full.slice(0,c);m.text=p.textContent;$("mins").scrollTop=1e6;await wait(22)}
-  p.textContent=m.text=full;snap();setProg((n+1)/turns.length*100);await wait(900);
+ S.minutes=S.minutes.filter(m=>!m.id);renderMins();if(!S.minutes.length)$("mins").innerHTML="";
+ if(mode==="claude"&&!turns){note(t("liveFail"));mode="demo"}
+ const total=turns?turns.length:ORDER.length,hist=[];
+ const demo=n=>t("lines")[n].replace(/\{t\}/g,topic);
+ for(let n=0;n<total;n++){
+  const a=turns?AG.find(x=>x.id===turns[n].id):AG[ORDER[n]];
+  AG.forEach(x=>{if(x.state==="talk")x.state="seated"});a.state="talk";uiRoster();
+  const m={id:a.id,text:"",time:hhmm(),sum:n===total-1};S.minutes.push(m);
+  let [d,pp]=mEl(m);$("mins").append(d);$("mins").scrollTop=1e6;
+  let full;
+  if(turns)full=turns[n].text;
+  else if(mode==="gemini"){pp.textContent="...";
+   try{full=await gemSay(a,n,total-1,topic,hist)}
+   catch(e){if(my!==run)return;S.minutes.splice(S.minutes.indexOf(m),1);note(t("gemFail")+e.message);S.minutes.push(m);renderMins();
+    mode="demo";full=demo(n);pp=$("mins").lastChild.querySelector("p")}
+   if(my!==run)return}
+  else full=demo(n);
+  for(let c=1;c<=full.length;c+=2){if(my!==run)return;pp.textContent=full.slice(0,c);m.text=pp.textContent;$("mins").scrollTop=1e6;await wait(22)}
+  pp.textContent=m.text=full;hist.push({name:a.name,role:T.en.roles[a.i],text:full});snap();setProg((n+1)/total*100);await wait(mode==="gemini"?300:900);
  }
  AG.forEach(x=>{if(x.state==="talk")x.state="seated"});uiRoster();
  $("convene").disabled=$("conv2").disabled=false;snap();
@@ -461,7 +523,8 @@ const snap=()=>{};
 let snapReg=false;
 function start(d){
  let saved=null;try{saved=localStorage.getItem("aio-lang")}catch(e){}
- S=Object.assign({lang:saved&&T[saved]?saved:"en",live:false,topic:"",minutes:[]},d&&typeof d==="object"?d:{});
+ S=Object.assign({lang:saved&&T[saved]?saved:"en",topic:"",minutes:[]},d&&typeof d==="object"?d:{});
+ if(!["demo","gemini","claude"].includes(S.mode))S.mode=S.live?"claude":ls.get(GK)?"gemini":"demo";delete S.live;
  if(!T[S.lang])S.lang="en";if(!Array.isArray(S.minutes))S.minutes=[];
  $("topic").value=S.topic||"";
  window.claude?.hot?.snapshot?.(()=>S);
