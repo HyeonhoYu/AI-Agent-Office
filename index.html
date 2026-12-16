@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Agent Office</title>
+<meta name="claude:search" content="A 3D virtual office where six AI executives sit at their desks and walk to a central meeting room when you type an agenda and convene a meeting. Their discussion appears as live meeting minutes beside the scene. Camera views include overview, walk mode, meeting room, executive work zone and lobby, and the interface switches between English, Korean, Spanish, Japanese and Chinese. Similar to an AI agent office simulator or virtual boardroom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--p:rgba(16,22,30,.9);--line:rgba(255,255,255,.12);--ink:#eef3f6;--mut:#9fb0bd;--ac:#ff6b4a;--sup:#2ec4b6;--f:"Inter","Noto Sans KR","Noto Sans JP","Noto Sans SC",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfd8dc;color:var(--ink);font:15px/1.5 var(--f)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:10px;padding:8px 12px;min-height:40px}
+button:hover{background:rgba(255,255,255,.12)}
+:focus-visible{outline:2px solid var(--sup);outline-offset:2px}
+.pn{background:var(--p);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(10px)}
+h2{font:600 14px/1.3 "Sora",var(--f);margin:0;color:var(--sup)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv" style="position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none"></canvas>
+<div id="labels" style="position:fixed;inset:0;pointer-events:none"></div>
+
+<style>
+header{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;pointer-events:none}
+header>*{pointer-events:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:8px 14px}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--ac);display:grid;place-items:center;font:700 14px "Sora";color:#1a0f0b}
+.brand b{font:700 16px/1.2 "Sora",var(--f);display:block}
+.live{font-size:12.5px;color:var(--sup);display:flex;gap:6px;align-items:center}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--sup);display:inline-block}
+.views{display:flex;gap:4px;padding:5px;flex-wrap:wrap}
+.views button{border:0;background:none;font-weight:600;font-size:13.5px}
+.views button.on{background:var(--ac);color:#1a0f0b}
+.tools{display:flex;gap:6px;align-items:center}
+.tools select{background:var(--p);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:40px;font-size:14px}
+</style>
+<header>
+  <div class="brand pn"><div class="logo">AI</div><div><b data-i="title">AI Agent Office</b><span class="live"><i></i><span data-i="status">6 AI executives online</span></span></div></div>
+  <nav class="views pn" id="views">
+    <button data-v="overview" class="on" data-i="v_overview">Overview</button>
+    <button data-v="walk" data-i="v_walk">Walk around</button>
+    <button data-v="meeting" data-i="v_meeting">Meeting room</button>
+    <button data-v="workzone" data-i="v_workzone">Executive zone</button>
+    <button data-v="lobby" data-i="v_lobby">Lobby</button>
+  </nav>
+  <div class="tools">
+    <button id="hideBtn" class="pn" data-i="hide">Hide panels</button>
+    <button id="apiBtn" class="pn" data-i="api">AI mode</button>
+    <select id="lang" aria-label="Language">
+      <option value="en">English</option><option value="ko">한국어</option><option value="es">Español</option><option value="ja">日本語</option><option value="zh">中文</option>
+    </select>
+  </div>
+</header>
+
+<style>
+#left{position:fixed;left:12px;top:86px;bottom:58px;width:300px;display:flex;flex-direction:column;gap:10px;overflow:auto;padding:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st{border:1px solid var(--line);border-radius:12px;padding:10px}
+.st small{color:var(--mut);font-size:12.5px;display:block}
+.st b{font:700 24px/1.1 "Sora";color:var(--sup)}
+.st:last-child b{color:var(--ac)}
+.bar{height:4px;border-radius:4px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .4s}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;background:rgba(46,196,182,.15);color:var(--sup)}
+.tag.lv{background:rgba(255,107,74,.18);color:var(--ac)}
+textarea{width:100%;min-height:64px;resize:vertical;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:34px;padding:4px 11px;border-radius:20px;font-size:13px}
+#convene{background:var(--ac);color:#1a0f0b;border:0;font-weight:700;min-height:46px}
+#convene:disabled{opacity:.55;cursor:default}
+.ag{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;border:1px solid transparent;background:none;text-align:start;width:100%}
+.ag:hover{border-color:var(--line)}
+.ag .dot{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font:700 12px "Sora";color:#111}
+.ag b{display:block;font-size:14px}
+.ag small{color:var(--mut);font-size:12.5px}
+.ag em{margin-inline-start:auto;font-style:normal;font-size:12px;color:var(--mut)}
+.ag em.talk{color:var(--ac);font-weight:600}
+.note{font-size:12.5px;color:var(--mut);margin:0}
+</style>
+<aside id="left" class="pn">
+  <div class="stats">
+    <div class="st"><small data-i="aiOnline">AIs online</small><b>6 / 6</b></div>
+    <div class="st"><small data-i="progress">Meeting progress</small><b id="pct">0%</b><div class="bar"><i id="pbar"></i></div></div>
+  </div>
+  <div class="box">
+    <div class="row"><h2 data-i="agendaTitle">Executive meeting agenda</h2><span class="tag" id="modeTag">DEMO</span></div>
+    <textarea id="topic" data-ph="placeholder" placeholder="Enter an agenda (e.g., this week's viral campaign)"></textarea>
+    <div class="chips" id="chips"></div>
+    <button id="convene" data-i="convene">Convene meeting (all 6)</button>
+    <button id="back" data-i="back">Return to desks</button>
+    <p class="note" id="modeNote"></p>
+  </div>
+  <div class="box">
+    <h2 data-i="roster">AI executive team</h2>
+    <div id="roster"></div>
+  </div>
+</aside>
+
+<style>
+#right{position:fixed;right:12px;top:86px;width:340px;max-height:calc(100% - 150px);display:flex;flex-direction:column;padding:12px;gap:10px}
+#mins{overflow:auto;display:flex;flex-direction:column;gap:8px}
+.mn{border:1px solid var(--line);border-radius:12px;padding:10px;background:rgba(255,255,255,.03)}
+.mn .row b{font-size:13.5px}
+.mn .row span{font-size:11.5px;color:var(--mut)}
+.mn p{margin:4px 0 0;font-size:14px}
+.mn.sum{border-color:rgba(255,107,74,.5)}
+.small{min-height:34px;padding:4px 10px;font-size:12.5px}
+</style>
+<aside id="right" class="pn">
+  <div class="row"><h2 data-i="minutes">Live meeting minutes</h2><div style="display:flex;gap:6px"><button class="small" id="copy" data-i="copy">Copy</button><button class="small" id="reset" data-i="reset">Reset</button></div></div>
+  <div id="mins"></div>
+</aside>
+
+<style>
+#bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:58px;display:flex;gap:8px;align-items:center;padding:6px 8px;flex-wrap:wrap;justify-content:center}
+#bottom span{font-size:12.5px;color:var(--mut);padding:0 6px}
+#pad{position:fixed;right:20px;bottom:120px;display:none;grid-template-columns:repeat(3,48px);gap:4px}
+#pad button{padding:0;font-size:18px;background:var(--p)}
+footer{position:fixed;left:0;right:0;bottom:0;height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 14px;background:rgba(12,17,24,.94);border-top:2px solid var(--ac);font-size:12.5px;color:var(--mut)}
+footer b{color:var(--ink)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;padding:16px}
+#modal .pn{max-width:440px;padding:20px;display:flex;flex-direction:column;gap:12px}
+#modal h3{font:700 19px/1.3 "Sora",var(--f);margin:0}
+#modal p{margin:0;color:var(--mut)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button.on{background:var(--sup);color:#082b28;font-weight:700}
+@media (max-width:820px){
+ #left{top:auto;bottom:52px;left:8px;right:8px;width:auto;max-height:42vh}
+ #right{top:auto;bottom:52px;left:8px;right:8px;width:auto;max-height:42vh;display:none}
+ body.showmin #right{display:flex}body.showmin #left{display:none}
+ #bottom{bottom:auto;top:128px}
+ .views button{font-size:12.5px;padding:6px 8px}
+}
+body.nopanel #left,body.nopanel #right{display:none!important}
+</style>
+<div id="bottom" class="pn">
+  <span data-i="hint">Drag to look around · Arrow keys to move</span>
+  <button class="small" id="conv2" data-i="conveneShort">Convene</button>
+  <button class="small" id="minBtn" data-i="minutesShort">Minutes</button>
+  <button class="small" id="camBtn" data-i="switchCam">Switch camera</button>
+</div>
+<div id="pad">
+  <span></span><button data-k="ArrowUp" aria-label="Forward">▲</button><span></span>
+  <button data-k="ArrowLeft" aria-label="Turn left">◀</button><button data-k="ArrowDown" aria-label="Back">▼</button><button data-k="ArrowRight" aria-label="Turn right">▶</button>
+</div>
+<footer><span><span data-i="madeBy">made with</span> <b>AI Agent Office</b></span><span id="clock"></span></footer>
+
+<div id="modal" role="dialog" aria-modal="true">
+  <div class="pn">
+    <h3 data-i="mTitle">AI meeting mode</h3>
+    <p data-i="mText">Demo mode plays prewritten sample lines. Live mode asks Claude to write a real discussion about your agenda, in the language you picked.</p>
+    <div class="seg"><button id="mDemo" data-i="demo">Demo</button><button id="mLive" data-i="liveMode">Live (Claude)</button></div>
+    <p id="mStat" style="font-size:13px"></p>
+    <button id="mClose" data-i="close">Close</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+
+// ---------- i18n ----------
+const T={
+en:{title:"AI Agent Office",status:"6 AI executives online",v_overview:"Overview",v_walk:"Walk around",v_meeting:"Meeting room",v_workzone:"Executive zone",v_lobby:"Lobby",hide:"Hide panels",show:"Show panels",api:"AI mode",aiOnline:"AIs online",progress:"Meeting progress",agendaTitle:"Executive meeting agenda",placeholder:"Enter an agenda (e.g., this week's viral campaign)",convene:"Convene meeting (all 6)",back:"Return to desks",roster:"AI executive team",minutes:"Live meeting minutes",copy:"Copy",copied:"Copied",reset:"Reset",hint:"Drag to look around · Arrow keys to move",hintWalk:"Arrow keys or WASD to walk · Drag to turn",conveneShort:"Convene",minutesShort:"Minutes",switchCam:"Switch camera",madeBy:"made with",mTitle:"AI meeting mode",mText:"Demo mode plays prewritten sample lines. Live mode asks Claude to write a real discussion about your agenda, in the language you picked.",demo:"Demo",liveMode:"Live (Claude)",close:"Close",
+idle:"At desk",walking:"Walking",seated:"In meeting",talking:"Speaking",
+noteDemo:"Demo mode: lines are prewritten samples.",noteLive:"Live mode: Claude writes each meeting.",liveOff:"Live mode is not available in this view, so demo mode is used.",liveOn:"Live mode is available.",preparing:"Preparing the discussion...",
+intro:"Welcome. Type an agenda and press Convene. The six executives will walk to the central meeting room and discuss it live.",
+needTopic:"Please enter an agenda first.",liveFail:"Live mode could not answer, so demo lines were used.",ended:"Meeting closed",
+chips:["Viral campaign","Zero-cost plan","New web app"],
+roles:["Chief of Staff","Strategy","Marketing","Engineering","Finance","Design"],
+lines:["Thanks for coming. Today's agenda: {t}. Let's hear each area in turn.","For {t}, I'd set one clear goal for the next 30 days and one number we track every week.","I'll draft three short angles for {t} and test them with a small audience before we commit.","We can ship a first version of {t} as a single web page, then add features after real use.","Let's keep the budget near zero: free tools first, and we pay only once something proves itself.","I'll make the first screen of {t} clear in five seconds: one picture, one button.","Decision: we run a two-week pilot of {t}. Owners are set, and I'll share the minutes."]},
+ko:{title:"AI 에이전트 오피스",status:"AI 임원 6명 가동 중",v_overview:"전체 보기",v_walk:"걸어 다니기",v_meeting:"중앙 회의실",v_workzone:"임원 워크존",v_lobby:"로비",hide:"패널 숨김",show:"패널 보기",api:"AI 모드",aiOnline:"가동 중인 AI",progress:"회의 진행률",agendaTitle:"AI 임원 회의 안건 입력",placeholder:"안건을 입력하세요 (예: 이번 주 바이럴 기획)",convene:"회의 소집 (임원 6명)",back:"각자 자리로 복귀",roster:"AI 임원진",minutes:"실시간 회의록",copy:"복사",copied:"복사됨",reset:"초기화",hint:"드래그로 시점 이동 · 방향키로 이동",hintWalk:"방향키 또는 WASD로 걷기 · 드래그로 회전",conveneShort:"회의 소집",minutesShort:"회의록",switchCam:"시점 전환",madeBy:"made with",mTitle:"AI 회의 모드",mText:"데모 모드는 미리 써 둔 예시 대사를 보여줍니다. 라이브 모드는 Claude가 선택한 언어로 안건에 맞는 실제 토론을 작성합니다.",demo:"데모",liveMode:"라이브 (Claude)",close:"닫기",
+idle:"자리에서 근무",walking:"이동 중",seated:"회의 참석",talking:"발언 중",
+noteDemo:"데모 모드: 미리 써 둔 예시 대사입니다.",noteLive:"라이브 모드: Claude가 회의 내용을 작성합니다.",liveOff:"이 화면에서는 라이브 모드를 쓸 수 없어 데모 모드로 진행합니다.",liveOn:"라이브 모드를 사용할 수 있습니다.",preparing:"토론을 준비하는 중...",
+intro:"대표님, 안건을 입력하고 회의 소집을 누르시면 AI 임원 6명이 중앙 회의실로 걸어와 실시간 회의를 시작합니다.",
+needTopic:"먼저 안건을 입력해 주세요.",liveFail:"라이브 모드 응답이 없어 데모 대사로 진행했습니다.",ended:"회의 종료",
+chips:["바이럴 기획","비용 0원 계획","신규 웹앱"],
+roles:["비서실장","전략","마케팅","개발","재무","디자인"],
+lines:["모두 모여 주셔서 감사합니다. 오늘 안건은 '{t}'입니다. 분야별로 차례대로 의견을 들어 보겠습니다.","'{t}'에 대해 앞으로 30일 동안의 분명한 목표 하나와 매주 확인할 숫자 하나를 정하면 좋겠습니다.","'{t}'에 맞는 짧은 메시지 세 가지를 만들어 작은 그룹에 먼저 테스트해 보겠습니다.","'{t}'의 첫 버전은 웹페이지 한 장으로 빠르게 내고, 실제 사용을 보며 기능을 더하겠습니다.","예산은 0원에 가깝게 유지하겠습니다. 무료 도구부터 쓰고, 효과가 확인되면 그때 지출하겠습니다.","'{t}'의 첫 화면은 5초 안에 이해되도록 그림 하나, 버튼 하나로 단순하게 만들겠습니다.","결정 사항: '{t}'를 2주간 시범 운영합니다. 담당자는 정해졌고, 회의록은 제가 정리해 공유하겠습니다."]},
+es:{title:"Oficina de Agentes IA",status:"6 ejecutivos IA en línea",v_overview:"Vista general",v_walk:"Caminar",v_meeting:"Sala de reuniones",v_workzone:"Zona ejecutiva",v_lobby:"Recepción",hide:"Ocultar paneles",show:"Mostrar paneles",api:"Modo IA",aiOnline:"IA en línea",progress:"Progreso de la reunión",agendaTitle:"Tema de la reunión ejecutiva",placeholder:"Escribe un tema (p. ej., la campaña viral de esta semana)",convene:"Convocar reunión (los 6)",back:"Volver a los escritorios",roster:"Equipo ejecutivo IA",minutes:"Acta en vivo",copy:"Copiar",copied:"Copiado",reset:"Reiniciar",hint:"Arrastra para mirar · Flechas para moverte",hintWalk:"Flechas o WASD para caminar · Arrastra para girar",conveneShort:"Convocar",minutesShort:"Acta",switchCam:"Cambiar cámara",madeBy:"hecho con",mTitle:"Modo de reunión IA",mText:"El modo demo muestra frases de ejemplo ya escritas. El modo en vivo pide a Claude una discusión real sobre tu tema, en el idioma elegido.",demo:"Demo",liveMode:"En vivo (Claude)",close:"Cerrar",
+idle:"En su escritorio",walking:"Caminando",seated:"En reunión",talking:"Hablando",
+noteDemo:"Modo demo: las frases son ejemplos ya escritos.",noteLive:"Modo en vivo: Claude escribe cada reunión.",liveOff:"El modo en vivo no está disponible en esta vista; se usa el modo demo.",liveOn:"El modo en vivo está disponible.",preparing:"Preparando la discusión...",
+intro:"Bienvenido. Escribe un tema y pulsa Convocar. Los seis ejecutivos irán a la sala central y lo discutirán en vivo.",
+needTopic:"Primero escribe un tema.",liveFail:"El modo en vivo no respondió; se usaron frases de demo.",ended:"Reunión cerrada",
+chips:["Campaña viral","Plan sin costo","Nueva app web"],
+roles:["Jefa de gabinete","Estrategia","Marketing","Ingeniería","Finanzas","Diseño"],
+lines:["Gracias por venir. El tema de hoy: {t}. Escuchemos a cada área por turnos.","Para {t}, propongo una meta clara para los próximos 30 días y un número que revisemos cada semana.","Prepararé tres mensajes cortos sobre {t} y los probaré con un grupo pequeño antes de decidir.","Podemos lanzar una primera versión de {t} como una sola página web y añadir funciones según el uso real.","Mantengamos el presupuesto casi en cero: primero herramientas gratuitas, y pagamos solo cuando algo funcione.","Haré que la primera pantalla de {t} se entienda en cinco segundos: una imagen y un botón.","Decisión: haremos un piloto de dos semanas de {t}. Los responsables están asignados y compartiré el acta."]},
+ja:{title:"AIエージェント・オフィス",status:"AI役員6名が稼働中",v_overview:"全体表示",v_walk:"歩き回る",v_meeting:"中央会議室",v_workzone:"役員ワークゾーン",v_lobby:"ロビー",hide:"パネルを隠す",show:"パネルを表示",api:"AIモード",aiOnline:"稼働中のAI",progress:"会議の進行度",agendaTitle:"AI役員会議の議題",placeholder:"議題を入力（例：今週のバイラル企画）",convene:"会議を招集（6名）",back:"各自の席に戻る",roster:"AI役員チーム",minutes:"リアルタイム議事録",copy:"コピー",copied:"コピー済み",reset:"リセット",hint:"ドラッグで視点移動 · 矢印キーで移動",hintWalk:"矢印キーまたはWASDで歩く · ドラッグで回転",conveneShort:"招集",minutesShort:"議事録",switchCam:"視点切替",madeBy:"made with",mTitle:"AI会議モード",mText:"デモモードは用意済みのサンプル発言を表示します。ライブモードではClaudeが選んだ言語で議題に沿った実際の議論を作成します。",demo:"デモ",liveMode:"ライブ (Claude)",close:"閉じる",
+idle:"デスクで作業中",walking:"移動中",seated:"会議中",talking:"発言中",
+noteDemo:"デモモード：発言は用意済みのサンプルです。",noteLive:"ライブモード：Claudeが会議内容を作成します。",liveOff:"この画面ではライブモードを使えないため、デモモードで進行します。",liveOn:"ライブモードが利用できます。",preparing:"議論を準備しています...",
+intro:"ようこそ。議題を入力して招集を押すと、6名のAI役員が中央会議室に歩いて集まり、リアルタイムで議論を始めます。",
+needTopic:"まず議題を入力してください。",liveFail:"ライブモードが応答しなかったため、デモの発言を使いました。",ended:"会議終了",
+chips:["バイラル企画","コストゼロ計画","新しいウェブアプリ"],
+roles:["秘書室長","戦略","マーケティング","開発","財務","デザイン"],
+lines:["お集まりいただきありがとうございます。本日の議題は「{t}」です。各部門から順番にお願いします。","「{t}」については、今後30日間の明確な目標を一つと、毎週確認する数字を一つ決めましょう。","「{t}」向けの短いメッセージを三つ用意し、小さなグループで試してから決めます。","「{t}」の最初のバージョンは1枚のウェブページとして公開し、実際の利用を見て機能を追加します。","予算はほぼゼロに抑えます。まず無料ツールを使い、効果が確認できてから支出します。","「{t}」の最初の画面は5秒で分かるように、画像一つとボタン一つにします。","決定事項：「{t}」を2週間試験運用します。担当者は決まり、議事録は私が共有します。"]},
+zh:{title:"AI 智能体办公室",status:"6 位 AI 高管在线",v_overview:"全景",v_walk:"四处走走",v_meeting:"中央会议室",v_workzone:"高管工作区",v_lobby:"大厅",hide:"隐藏面板",show:"显示面板",api:"AI 模式",aiOnline:"在线 AI",progress:"会议进度",agendaTitle:"AI 高管会议议题",placeholder:"输入议题（例如：本周的爆款营销）",convene:"召集会议（全部 6 位）",back:"返回工位",roster:"AI 高管团队",minutes:"实时会议记录",copy:"复制",copied:"已复制",reset:"重置",hint:"拖动查看 · 方向键移动",hintWalk:"方向键或 WASD 行走 · 拖动转向",conveneShort:"召集",minutesShort:"记录",switchCam:"切换视角",madeBy:"made with",mTitle:"AI 会议模式",mText:"演示模式播放预先写好的示例发言。实时模式会让 Claude 用你选择的语言，围绕议题写出真实讨论。",demo:"演示",liveMode:"实时 (Claude)",close:"关闭",
+idle:"在工位",walking:"行走中",seated:"会议中",talking:"发言中",
+noteDemo:"演示模式：发言为预先写好的示例。",noteLive:"实时模式：由 Claude 撰写会议内容。",liveOff:"此视图无法使用实时模式，将使用演示模式。",liveOn:"可以使用实时模式。",preparing:"正在准备讨论...",
+intro:"欢迎。输入议题并点击召集，六位 AI 高管会走到中央会议室进行实时讨论。",
+needTopic:"请先输入议题。",liveFail:"实时模式未响应，已使用演示发言。",ended:"会议结束",
+chips:["爆款营销","零成本方案","新网页应用"],
+roles:["幕僚长","战略","市场","技术","财务","设计"],
+lines:["感谢大家参加。今天的议题是“{t}”。请各部门依次发言。","关于“{t}”，建议设定一个未来30天的明确目标，以及一个每周跟踪的数字。","我会为“{t}”准备三条简短的宣传角度，先在小范围测试再决定。","“{t}”的第一个版本可以先做成一个网页上线，再根据实际使用增加功能。","预算尽量保持为零：先用免费工具，确认有效后再投入。","我会让“{t}”的首屏五秒内就能看懂：一张图，一个按钮。","决定：对“{t}”进行为期两周的试点。负责人已确定，我会分享会议记录。"]}
+};
+const LANGN={en:"English",ko:"Korean",es:"Spanish",ja:"Japanese",zh:"Simplified Chinese"};
+
+const AG=[
+ {id:"ava",name:"Ava",c:"#ff6b4a"},{id:"leo",name:"Leo",c:"#4c8dff"},{id:"mia",name:"Mia",c:"#ff4fa3"},
+ {id:"kai",name:"Kai",c:"#2ec4b6"},{id:"noah",name:"Noah",c:"#f2c14e"},{id:"zoe",name:"Zoe",c:"#9b6bff"}];
+const ORDER=[0,1,2,3,4,5,0];
+
+let S={lang:"en",live:false,topic:"",minutes:[]};
+let lang="en";
+const t=k=>T[lang][k]??T.en[k];
+let sample=null;
+
+// ---------- 3D scene ----------
+const cv=$("cv");
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color("#cfd8dc");scene.fog=new THREE.Fog("#cfd8dc",45,90);
+const cam=new THREE.PerspectiveCamera(50,1,.1,200);
+scene.add(new THREE.HemisphereLight("#ffffff","#8a7f72",.75));
+const sun=new THREE.DirectionalLight("#fff4e6",.85);sun.position.set(14,26,10);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26});scene.add(sun);
+
+const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8});
+function box(w,h,d,c,x,y,z,p=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function cyl(rt,rb,h,c,x,y,z,seg=24){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+
+// floor and zones
+const fl=box(44,.2,34,"#d8cbb5",0,-.1,0);fl.castShadow=false;
+box(44,.02,9,"#c9d3d6",0,.01,-9.5).castShadow=false;           // exec zone carpet
+box(16,.02,7,"#e8e1d4",0,.01,12).castShadow=false;             // lobby tiles
+const rug=new THREE.Mesh(new THREE.CircleGeometry(4.6,48),M("#a9b8bf"));rug.rotation.x=-Math.PI/2;rug.position.y=.02;rug.receiveShadow=true;scene.add(rug);
+// walls with window strips
+box(44,4,.3,"#eef0ee",0,2,-17);box(.3,4,34,"#eef0ee",-22,2,0);box(.3,4,34,"#eef0ee",22,2,0);
+for(let i=-3;i<=3;i++)box(4.6,1.6,.05,"#9ecbe0",i*6,2.4,-16.83);
+box(.05,1.6,26,"#9ecbe0",-21.83,2.4,0);box(.05,1.6,26,"#9ecbe0",21.83,2.4,0);
+// meeting room: glass ring with a door gap to the north, round table
+const glass=new THREE.Mesh(new THREE.CylinderGeometry(4.6,4.6,2.6,64,1,true,Math.PI+.4,Math.PI*2-.8),
+ new THREE.MeshStandardMaterial({color:"#bfe6f2",transparent:true,opacity:.25,side:THREE.DoubleSide,roughness:.1}));
+glass.position.y=1.3;scene.add(glass);
+cyl(2.6,2.6,.12,"#6d5a48",0,1.05,0,48);cyl(.3,.5,1,"#3a3f45",0,.5,0);
+const seats=AG.map((_,i)=>{const a=i/6*Math.PI*2+Math.PI/6;const x=Math.cos(a)*3.25,z=Math.sin(a)*3.25;
+ cyl(.4,.4,.5,"#2f3a44",x,.25,z,16);return new THREE.Vector3(x,0,z)});
+// executive desks
+const desks=AG.map((a,i)=>{const x=-12.5+i*5,z=-11;
+ box(3,.12,1.4,"#8a6d52",x,1,z);box(.1,1,1.2,"#6e5642",x-1.4,.5,z);box(.1,1,1.2,"#6e5642",x+1.4,.5,z);
+ box(1.3,.8,.06,"#1d2329",x,1.55,z-.45);
+ const s=new THREE.Mesh(new THREE.PlaneGeometry(1.18,.68),new THREE.MeshBasicMaterial({color:a.c}));s.position.set(x,1.55,z-.41);scene.add(s);
+ cyl(.4,.4,.5,"#2f3a44",x,.25,z+1.4,16);
+ return new THREE.Vector3(x,0,z+1.4)});
+// lobby
+box(4.5,1.1,1.1,"#efe9df",0,.55,10.5);box(4.7,.08,1.3,"#ff6b4a",0,1.12,10.5);
+box(3.2,.6,1.1,"#5b6b75",-6,.3,12);box(3.2,.6,1.1,"#5b6b75",6,.3,12);
+for(const [x,z] of [[-9,14],[9,14],[-20,-15],[20,-15],[-20,5],[20,5],[-4,-5],[4,-5]]){cyl(.45,.35,.8,"#7a5c45",x,.4,z,12);
+ const l=new THREE.Mesh(new THREE.IcosahedronGeometry(.85,0),M("#3f8f5a"));l.position.set(x,1.5,z);l.castShadow=true;scene.add(l)}
+box(3,.02,2,"#ff6b4a",0,.03,15.5).castShadow=false;
+
+// ---------- characters ----------
+function person(color,skin="#e9c4a0"){
+ const g=new THREE.Group();
+ const legs=[-.15,.15].map(x=>{const p=new THREE.Group();p.position.set(x,.75,0);box(.22,.75,.24,"#2b3138",0,-.38,0,p);g.add(p);return p});
+ box(.62,.75,.38,color,0,1.15,0,g);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.3,20,16),M(skin));head.position.y=1.8;head.castShadow=true;g.add(head);
+ box(.4,.1,.1,"#1d2329",0,1.83,.26,g);
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(.32,.05,8,32),new THREE.MeshBasicMaterial({color}));halo.rotation.x=Math.PI/2;halo.position.y=2.35;halo.visible=false;g.add(halo);
+ scene.add(g);return {g,legs,head,halo};
+}
+AG.forEach((a,i)=>{Object.assign(a,person(a.c),{i,path:[],state:"idle",face:Math.PI,speed:3.2});
+ a.g.position.copy(desks[i]);a.g.rotation.y=Math.PI;
+ const d=document.createElement("div");d.style.cssText="position:absolute;transform:translate(-50%,-100%);padding:3px 9px;border-radius:20px;background:rgba(16,22,30,.88);font:600 12px/1.4 var(--f);white-space:nowrap;border:1px solid "+a.c;
+ $("labels").appendChild(d);a.lab=d});
+const boss=Object.assign(person("#ffffff"),{h:0});boss.g.position.set(0,0,15);boss.g.visible=false;
+
+const route=(a,dest,toMeeting)=>{
+ const p=a.g.position, door=new THREE.Vector3(0,0,-5.2), inside=new THREE.Vector3(0,0,-3.6);
+ const arc=s=>{let a0=-Math.PI/2,a1=Math.atan2(s.z,s.x),d=a1-a0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+  const n=Math.ceil(Math.abs(d)/.45),r=[];for(let k=1;k<=n;k++){const a=a0+d*k/n;r.push(new THREE.Vector3(Math.cos(a)*3.9,0,Math.sin(a)*3.9))}return r};
+ const out=[];
+ if(toMeeting){out.push(new THREE.Vector3(p.x*.5,0,-6.8),door,new THREE.Vector3(0,0,-3.9),...arc(dest),dest)}
+ else{ if(p.length()<5)out.push(...arc(p).reverse(),new THREE.Vector3(0,0,-3.9),door,new THREE.Vector3(dest.x*.5,0,-6.8)); out.push(dest)}
+ a.path=out;a.state="walk";
+};
+
+// ---------- camera ----------
+const VIEWS={overview:{t:[0,0,0],r:36,ph:.88,th:.55},meeting:{t:[0,0,0],r:13,ph:.82,th:.35},
+ workzone:{t:[0,0,-10],r:15,ph:.95,th:0},lobby:{t:[0,0,11],r:14,ph:1.05,th:.4}};
+const camS={t:new THREE.Vector3(),r:36,ph:.88,th:.55},goal={t:new THREE.Vector3(),r:36,ph:.88,th:.55};
+let view="overview";
+function setView(v){view=v;
+ document.querySelectorAll("#views button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+ boss.g.visible=v==="walk";$("pad").style.display=v==="walk"?"grid":"none";
+ $("bottom").querySelector("span").textContent=t(v==="walk"?"hintWalk":"hint");
+ if(v==="walk"){boss.g.position.set(0,0,15);boss.h=0;return}
+ const o=VIEWS[v];goal.t.set(...o.t);goal.r=o.r;goal.ph=o.ph;goal.th=o.th;
+}
+function focusAgent(a){if(view==="walk")setView("overview");view="focus";
+ document.querySelectorAll("#views button").forEach(b=>b.classList.remove("on"));
+ goal.t.copy(a.g.position);goal.r=7;goal.ph=1.05;}
+
+let drag=null;
+cv.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};
+ if(view==="walk"){boss.h-=dx*.006;return}
+ goal.th-=dx*.006;goal.ph=Math.min(1.45,Math.max(.25,goal.ph-dy*.005))});
+cv.addEventListener("pointerup",()=>drag=null);cv.addEventListener("pointercancel",()=>drag=null);
+cv.addEventListener("wheel",e=>{e.preventDefault();if(view!=="walk")goal.r=Math.min(60,Math.max(5,goal.r*(1+e.deltaY*.001)))},{passive:false});
+
+const keys={};
+const typing=()=>/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName);
+addEventListener("keydown",e=>{if(typing())return;const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=1;if(k.startsWith("Arrow"))e.preventDefault()});
+addEventListener("keyup",e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=0});
+document.querySelectorAll("#pad button").forEach(b=>{const k=b.dataset.k;
+ b.addEventListener("pointerdown",()=>keys[k]=1);["pointerup","pointerleave","pointercancel"].forEach(x=>b.addEventListener(x,()=>keys[k]=0))});
+
+// ---------- loop ----------
+const clock=new THREE.Clock(),tmp=new THREE.Vector3();
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener("resize",resize);resize();
+function tick(){
+ const dt=Math.min(clock.getDelta(),.05),T0=clock.elapsedTime;
+ const up=keys.ArrowUp||keys.w,dn=keys.ArrowDown||keys.s,lf=keys.ArrowLeft||keys.a,rt=keys.ArrowRight||keys.d;
+ if(view==="walk"){
+  if(lf)boss.h+=dt*2.2;if(rt)boss.h-=dt*2.2;
+  const mv=(up?1:0)-(dn?1:0),p=boss.g.position;
+  p.x=Math.max(-21,Math.min(21,p.x-Math.sin(boss.h)*mv*dt*5));p.z=Math.max(-16,Math.min(16.5,p.z-Math.cos(boss.h)*mv*dt*5));
+  boss.g.rotation.y=boss.h+Math.PI;boss.legs.forEach((l,j)=>l.rotation.x=mv?Math.sin(T0*10+j*Math.PI)*.5:0);
+  goal.t.set(p.x,1.2,p.z);goal.r=6.5;goal.ph=1.2;goal.th=boss.h;
+ }else{
+  if(lf)goal.th+=dt*1.2;if(rt)goal.th-=dt*1.2;if(up)goal.r=Math.max(5,goal.r-dt*14);if(dn)goal.r=Math.min(60,goal.r+dt*14);
+ }
+ const k=1-Math.pow(.002,dt);
+ camS.t.lerp(goal.t,k);camS.r+=(goal.r-camS.r)*k;camS.ph+=(goal.ph-camS.ph)*k;
+ let dth=goal.th-camS.th;camS.th+=dth*(view==="walk"?Math.min(1,k*3):k);
+ cam.position.set(camS.t.x+camS.r*Math.sin(camS.ph)*Math.sin(camS.th),camS.t.y+camS.r*Math.cos(camS.ph),camS.t.z+camS.r*Math.sin(camS.ph)*Math.cos(camS.th));
+ cam.lookAt(camS.t);
+
+ for(const a of AG){
+  const p=a.g.position;
+  if(a.path.length){
+   const d=tmp.copy(a.path[0]).sub(p);d.y=0;const L=d.length(),st=a.speed*dt;
+   if(L<=st){p.copy(a.path[0]);a.path.shift();if(!a.path.length){a.state=a.dest;a.g.rotation.y=a.face;uiRoster()}}
+   else{p.addScaledVector(d,st/L);a.g.rotation.y=Math.atan2(d.x,d.z)}
+   a.legs.forEach((l,j)=>l.rotation.x=Math.sin(T0*10+j*Math.PI)*.55);
+  }else a.legs.forEach(l=>l.rotation.x*=.8);
+  a.halo.visible=a.state==="talk";if(a.halo.visible){a.halo.rotation.z=T0*2;a.head.position.y=1.8+Math.sin(T0*8)*.03}
+  tmp.set(p.x,2.55,p.z).project(cam);
+  const on=tmp.z<1&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1;a.lab.style.display=on?"block":"none";
+  if(on){a.lab.style.left=(tmp.x+1)/2*innerWidth+"px";a.lab.style.top=(1-tmp.y)/2*innerHeight+"px"}
+ }
+ R.render(scene,cam);requestAnimationFrame(tick);
+}
+
+// ---------- UI ----------
+const stLabel=a=>({idle:t("idle"),walk:t("walking"),seated:t("seated"),talk:t("talking")})[a.state];
+function uiRoster(){
+ $("roster").innerHTML=AG.map(a=>`<button class="ag" data-id="${a.id}"><span class="dot" style="background:${a.c}">${a.name[0]}</span><span><b>${a.name}</b><small>${t("roles")[a.i]}</small></span><em class="${a.state==="talk"?"talk":""}">${stLabel(a)}</em></button>`).join("");
+ AG.forEach(a=>{a.lab.textContent=a.name+" · "+t("roles")[a.i]+(a.state==="talk"?" ·  "+t("talking"):"")});
+}
+$("roster").addEventListener("click",e=>{const b=e.target.closest(".ag");if(b)focusAgent(AG.find(a=>a.id===b.dataset.id))});
+
+function hhmm(){const d=new Date();return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function mEl(m){const d=document.createElement("div");d.className="mn"+(m.sum?" sum":"");
+ const r=document.createElement("div");r.className="row";const b=document.createElement("b");const s=document.createElement("span");
+ const a=AG.find(x=>x.id===m.id);b.textContent=a?`${a.name} (${t("roles")[a.i]})`:m.who||"";if(a)b.style.color=a.c;s.textContent=m.time;
+ r.append(b,s);const p=document.createElement("p");p.textContent=m.text;d.append(r,p);return [d,p]}
+function renderMins(){const box=$("mins");box.innerHTML="";
+ const intro={who:"Ava ("+t("roles")[0]+")",text:t("intro"),time:t("idle")};
+ if(!S.minutes.length){const [d]=mEl(intro);d.querySelector("b").style.color=AG[0].c;box.append(d);return}
+ S.minutes.forEach(m=>box.append(mEl(m)[0]));box.scrollTop=box.scrollHeight}
+function note(txt){const m={who:"System",text:txt,time:hhmm()};S.minutes.push(m);renderMins();snap()}
+
+function applyLang(){
+ lang=S.lang;document.documentElement.lang=lang;$("lang").value=lang;
+ document.querySelectorAll("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));
+ document.querySelectorAll("[data-ph]").forEach(e=>e.placeholder=t(e.dataset.ph));
+ document.title=t("title");
+ $("hideBtn").textContent=t(document.body.classList.contains("nopanel")?"show":"hide");
+ $("bottom").querySelector("span").textContent=t(view==="walk"?"hintWalk":"hint");
+ $("chips").innerHTML=t("chips").map((c,i)=>`<button data-c="${i}">${c}</button>`).join("");
+ uiMode();uiRoster();renderMins();
+}
+function uiMode(){const lv=S.live&&!!sample;
+ $("modeTag").textContent=lv?"LIVE":"DEMO";$("modeTag").classList.toggle("lv",lv);
+ $("modeNote").textContent=lv?t("noteLive"):t("noteDemo");
+ $("mDemo").classList.toggle("on",!lv);$("mLive").classList.toggle("on",lv);
+ $("mStat").textContent=sample?t("liveOn"):t("liveOff");$("mLive").disabled=!sample;
+}
+$("chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){$("topic").value=b.textContent;S.topic=b.textContent;snap()}});
+$("topic").addEventListener("input",()=>{S.topic=$("topic").value;snap()});
+$("lang").addEventListener("change",()=>{S.lang=$("lang").value;try{localStorage.setItem("aio-lang",S.lang)}catch(e){};applyLang();snap()});
+$("views").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setView(b.dataset.v)});
+const cyc=["overview","meeting","workzone","lobby","walk"];
+$("camBtn").onclick=()=>setView(cyc[(cyc.indexOf(view)+1)%cyc.length]);
+$("hideBtn").onclick=()=>{document.body.classList.toggle("nopanel");applyLang()};
+$("minBtn").onclick=()=>{document.body.classList.remove("nopanel");document.body.classList.toggle("showmin");applyLang()};
+$("apiBtn").onclick=()=>{$("modal").style.display="grid";uiMode()};
+$("mClose").onclick=()=>$("modal").style.display="none";
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")$("modal").style.display="none"});
+$("mDemo").onclick=()=>{S.live=false;uiMode();snap()};
+$("mLive").onclick=()=>{if(sample){S.live=true;uiMode();snap()}};
+$("reset").onclick=()=>{S.minutes=[];renderMins();setProg(0);snap()};
+$("copy").onclick=()=>{const txt=S.minutes.map(m=>{const a=AG.find(x=>x.id===m.id);return `[${m.time}] ${a?a.name+" ("+t("roles")[a.i]+")":m.who}: ${m.text}`}).join("\n");
+ navigator.clipboard?.writeText(txt).then(()=>{$("copy").textContent=t("copied");setTimeout(()=>$("copy").textContent=t("copy"),1500)}).catch(()=>{})};
+
+function setProg(p){$("pct").textContent=Math.round(p)+"%";$("pbar").style.width=p+"%"}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let run=0;
+
+function toSeats(){AG.forEach((a,i)=>{a.dest="seated";const s=seats[i];a.face=Math.atan2(-s.x,-s.z);route(a,s,true)});uiRoster()}
+function toDesks(){run++;AG.forEach((a,i)=>{a.dest="idle";a.face=Math.PI;route(a,desks[i],false)});$("convene").disabled=$("conv2").disabled=false;uiRoster()}
+$("back").onclick=toDesks;
+
+async function getLive(topic){
+ const prompt=`You are scripting a short meeting of six AI executives at a small company. Agenda: "${topic}".
+Executives: ava = Chief of Staff, leo = Strategy, mia = Marketing, kai = Engineering, noah = Finance, zoe = Design.
+Write every line in ${LANGN[lang]}. Return only JSON: {"turns":[{"id":"ava","text":"..."}]} with exactly 7 turns in this order: ava (opens and frames the agenda), leo, mia, kai, noah, zoe (each gives one concrete idea from their area, reacting to earlier speakers when useful), then ava (closes with a decision, owners and the next step).
+Each text is 1 or 2 sentences, under 45 words, specific to the agenda. Do not use em dashes or emoji.`;
+ const r=await sample.json(prompt,{modelTier:"quick"});
+ const turns=(r&&r.turns||[]).filter(x=>x&&AG.some(a=>a.id===x.id)&&typeof x.text==="string");
+ if(turns.length<5)throw new Error("bad");return turns;
+}
+async function convene(){
+ const topic=$("topic").value.trim();
+ if(!topic){$("topic").focus();note(t("needTopic"));return}
+ const my=++run;S.topic=topic;$("convene").disabled=$("conv2").disabled=true;
+ if(view!=="walk")setView("meeting");
+ S.minutes=[];renderMins();setProg(0);toSeats();
+ let turnsP=null;
+ if(S.live&&sample){const [d,p]=mEl({id:"ava",text:t("preparing"),time:hhmm()});$("mins").append(d);turnsP=getLive(topic).catch(()=>null)}
+ const t0=Date.now();while(AG.some(a=>a.path.length)&&Date.now()-t0<12000){await wait(150);if(my!==run)return}
+ let turns=turnsP?await turnsP:null;if(my!==run)return;
+ if(turnsP&&!turns){S.minutes=[];renderMins();note(t("liveFail"))}
+ if(!turns){S.minutes=S.minutes.filter(m=>!m.id);renderMins();turns=ORDER.map((ix,n)=>({id:AG[ix].id,text:t("lines")[n].replace(/\{t\}/g,topic)}))}
+ else{S.minutes=[];renderMins()}
+ for(let n=0;n<turns.length;n++){
+  const a=AG.find(x=>x.id===turns[n].id);AG.forEach(x=>{if(x.state==="talk")x.state="seated"});a.state="talk";uiRoster();
+  const m={id:a.id,text:"",time:hhmm(),sum:n===turns.length-1};S.minutes.push(m);
+  const [d,p]=mEl(m);$("mins").append(d);
+  const full=turns[n].text;
+  for(let c=1;c<=full.length;c+=2){if(my!==run)return;p.textContent=full.slice(0,c);m.text=p.textContent;$("mins").scrollTop=1e6;await wait(22)}
+  p.textContent=m.text=full;snap();setProg((n+1)/turns.length*100);await wait(900);
+ }
+ AG.forEach(x=>{if(x.state==="talk")x.state="seated"});uiRoster();
+ $("convene").disabled=$("conv2").disabled=false;snap();
+}
+$("convene").onclick=convene;$("conv2").onclick=convene;
+setInterval(()=>$("clock").textContent=hhmm(),1000*20);$("clock").textContent=hhmm();
+
+// ---------- state ----------
+const snap=()=>{};
+let snapReg=false;
+function start(d){
+ let saved=null;try{saved=localStorage.getItem("aio-lang")}catch(e){}
+ S=Object.assign({lang:saved&&T[saved]?saved:"en",live:false,topic:"",minutes:[]},d&&typeof d==="object"?d:{});
+ if(!T[S.lang])S.lang="en";if(!Array.isArray(S.minutes))S.minutes=[];
+ $("topic").value=S.topic||"";
+ window.claude?.hot?.snapshot?.(()=>S);
+ applyLang();setView("overview");setProg(S.minutes.length?100:0);
+ camS.t.copy(goal.t);camS.r=goal.r+14;camS.ph=goal.ph;camS.th=goal.th-.8;
+ tick();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+window.claude?.use?.("sample").then(s=>{sample=s;uiMode()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
